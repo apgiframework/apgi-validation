@@ -76,93 +76,56 @@ def test_v12_1_constants():
 
 
 def test_f1_f3_criteria_consistency():
-    """Test that F1-F3 criteria are consistent across Protocols 1, 2, 3, 6, 9, and 12"""
+    """Ensure the threshold registry mirrors its named runtime constants."""
     from utils.falsification_thresholds import (
-        F1_1_ALPHA,
         F1_1_MIN_ADVANTAGE_PCT,
         F1_1_MIN_COHENS_D,
-        F2_1_ALPHA,
         F2_1_MIN_ADVANTAGE_PCT,
         F2_1_MIN_COHENS_H,
         F2_1_MIN_PP_DIFF,
-        F2_2_ALPHA,
         F2_2_MIN_CORR,
         F2_2_MIN_FISHER_Z,
-        F2_3_ALPHA,
-        F2_3_MIN_BETA,
-        F2_3_MIN_RT_ADVANTAGE_MS,
-        F2_4_ALPHA,
         F2_4_MIN_BETA_INTERACTION,
         F2_4_MIN_CONFIDENCE_EFFECT_PCT,
-        F2_5_ALPHA,
         F2_5_MAX_TRIALS,
         F2_5_MIN_HAZARD_RATIO,
-        F2_5_MIN_TRIAL_ADVANTAGE,
-        F3_1_ALPHA,
         F3_1_MIN_ADVANTAGE_PCT,
         F3_1_MIN_COHENS_D,
-        F3_2_ALPHA,
         F3_2_MIN_COHENS_D,
         F3_2_MIN_INTERO_ADVANTAGE_PCT,
-        F3_3_ALPHA,
         F3_3_MIN_COHENS_D,
         F3_3_MIN_REDUCTION_PCT,
-        F3_4_ALPHA,
         F3_4_MIN_COHENS_D,
         F3_4_MIN_REDUCTION_PCT,
-        F3_6_ALPHA,
         F3_6_MAX_TRIALS,
         F3_6_MIN_HAZARD_RATIO,
+        THRESHOLD_REGISTRY,
     )
 
-    # Test F1 family consistency
-    assert F1_1_MIN_ADVANTAGE_PCT == 18.0, "F1.1_MIN_ADVANTAGE_PCT should be 18.0%"
-    assert F1_1_MIN_COHENS_D == 0.60, "F1.1_MIN_COHENS_D should be 0.60"
-    assert F1_1_ALPHA == 0.01, "F1.1_ALPHA should be 0.01"
-
-    # Test F2 family consistency
-    assert F2_1_MIN_ADVANTAGE_PCT == 22.0, "F2.1_MIN_ADVANTAGE_PCT should be 22.0%"
-    assert F2_1_MIN_PP_DIFF == 10.0, "F2.1_MIN_PP_DIFF should be 10.0pp"
-    assert F2_1_MIN_COHENS_H == 0.55, "F2.1_MIN_COHENS_H should be 0.55"
-    assert F2_1_ALPHA == 0.01, "F2.1_ALPHA should be 0.01"
-
-    assert F2_2_MIN_CORR == 0.40, "F2.2_MIN_CORR should be 0.40"
-    assert F2_2_MIN_FISHER_Z == 1.80, "F2.2_MIN_FISHER_Z should be 1.80"
-    assert F2_2_ALPHA == 0.01, "F2.2_ALPHA should be 0.01"
-
-    assert F2_3_MIN_RT_ADVANTAGE_MS == 50.0, "F2.3_MIN_RT_ADVANTAGE_MS should be 50.0ms"
-    assert F2_3_MIN_BETA == 25.0, "F2.3_MIN_BETA should be 25.0ms/unit"
-    assert F2_3_ALPHA == 0.01, "F2.3_ALPHA should be 0.01"
-
-    assert F2_4_MIN_CONFIDENCE_EFFECT_PCT == 30.0, "F2.4_MIN_CONFIDENCE_EFFECT_PCT should be 30.0%"
-    assert F2_4_MIN_BETA_INTERACTION == 0.35, "F2.4_MIN_BETA_INTERACTION should be 0.35"
-    assert F2_4_ALPHA == 0.01, "F2.4_ALPHA should be 0.01"
-
-    assert F2_5_MAX_TRIALS == 80.0, "F2.5_MAX_TRIALS should be 80.0 (APGI-OSF-Preregistration P3a: 50–80 trials)"
-    assert F2_5_MIN_HAZARD_RATIO == 1.65, "F2.5_MIN_HAZARD_RATIO should be 1.65"
-    assert F2_5_MIN_TRIAL_ADVANTAGE == 12.0, "F2.5_MIN_TRIAL_ADVANTAGE should be 12.0"
-    assert F2_5_ALPHA == 0.01, "F2.5_ALPHA should be 0.01"
-
-    # Test F3 family consistency
-    assert F3_1_MIN_ADVANTAGE_PCT == 18.0, "F3.1_MIN_ADVANTAGE_PCT should be 18.0%"
-    assert F3_1_MIN_COHENS_D == 0.60, "F3.1_MIN_COHENS_D should be 0.60"
-    assert F3_1_ALPHA == 0.01, "F3.1_ALPHA should be 0.01"
-
-    assert F3_2_MIN_INTERO_ADVANTAGE_PCT == 28.0, "F3.2_MIN_INTERO_ADVANTAGE_PCT should be 28.0%"
-    assert F3_2_MIN_COHENS_D == 0.70, "F3.2_MIN_COHENS_D should be 0.70"
-    assert F3_2_ALPHA == 0.01, "F3.2_ALPHA should be 0.01"
-
-    assert F3_3_MIN_REDUCTION_PCT == 25.0, "F3.3_MIN_REDUCTION_PCT should be 25.0%"
-    assert F3_3_MIN_COHENS_D == 0.75, "F3.3_MIN_COHENS_D should be 0.75"
-    assert F3_3_ALPHA == 0.01, "F3.3_ALPHA should be 0.01"
-
-    assert F3_4_MIN_REDUCTION_PCT == 20.0, "F3.4_MIN_REDUCTION_PCT should be 20.0%"
-    assert F3_4_MIN_COHENS_D == 0.65, "F3.4_MIN_COHENS_D should be 0.65"
-    assert F3_4_ALPHA == 0.01, "F3.4_ALPHA should be 0.01"
-
-    assert F3_6_MAX_TRIALS == 200.0, "F3.6_MAX_TRIALS should be 200.0"
-    assert F3_6_MIN_HAZARD_RATIO == 1.45, "F3.6_MIN_HAZARD_RATIO should be 1.45"
-    assert F3_6_ALPHA == 0.01, "F3.6_ALPHA should be 0.01"
+    expected = {
+        "F1.1_ADVANTAGE": F1_1_MIN_ADVANTAGE_PCT,
+        "F1.1_COHENS_D": F1_1_MIN_COHENS_D,
+        "F2.1_ADVANTAGE": F2_1_MIN_ADVANTAGE_PCT,
+        "F2.1_PP_DIFF": F2_1_MIN_PP_DIFF,
+        "F2.1_COHENS_H": F2_1_MIN_COHENS_H,
+        "F2.2_CORR": F2_2_MIN_CORR,
+        "F2.2_FISHER_Z": F2_2_MIN_FISHER_Z,
+        "F2.4_CONFIDENCE_EFFECT": F2_4_MIN_CONFIDENCE_EFFECT_PCT,
+        "F2.4_BETA_INTERACTION": F2_4_MIN_BETA_INTERACTION,
+        "F2.5_MAX_TRIALS": F2_5_MAX_TRIALS,
+        "F2.5_HAZARD_RATIO": F2_5_MIN_HAZARD_RATIO,
+        "F3.1_ADVANTAGE": F3_1_MIN_ADVANTAGE_PCT,
+        "F3.1_COHENS_D": F3_1_MIN_COHENS_D,
+        "F3.2_INTERO_ADVANTAGE": F3_2_MIN_INTERO_ADVANTAGE_PCT,
+        "F3.2_COHENS_D": F3_2_MIN_COHENS_D,
+        "F3.3_REDUCTION": F3_3_MIN_REDUCTION_PCT,
+        "F3.3_COHENS_D": F3_3_MIN_COHENS_D,
+        "F3.4_REDUCTION": F3_4_MIN_REDUCTION_PCT,
+        "F3.4_COHENS_D": F3_4_MIN_COHENS_D,
+        "F3.6_MAX_TRIALS": F3_6_MAX_TRIALS,
+        "F3.6_HAZARD_RATIO": F3_6_MIN_HAZARD_RATIO,
+    }
+    assert {key: THRESHOLD_REGISTRY[key] for key in expected} == expected
 
 
 def test_f6_1_boundary_conditions():

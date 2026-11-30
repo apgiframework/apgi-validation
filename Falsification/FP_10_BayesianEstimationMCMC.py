@@ -3169,45 +3169,50 @@ def run_bayesian_estimation_complete(
         raise RuntimeError("MCMC sampling failed to produce a trace or posterior_samples")
 
     # Extract posterior samples and statistics
-    # Map model params to test params: beta -> beta, pi -> pi_e
-    param_mapping = {"beta": "beta", "pi": "pi_e"}
+    # Keep the public recovery result names stable while mapping the current
+    # PyMC model's beta_s variable to the corresponding somatic-bias parameter.
+    param_mapping = {"beta": ("beta_s", "beta"), "pi": ("pi_e",)}
 
     posterior_samples = {}
     posterior_statistics = {}
 
     if trace is not None:
         summary = az.summary(trace)
-        for test_param, model_param in param_mapping.items():
-            if model_param in trace.posterior:
-                # Samples
-                samples = trace.posterior[model_param].values.flatten()
-                posterior_samples[test_param] = samples
-                # Stats
-                if model_param in summary.index:
-                    row = summary.loc[model_param]  # type: ignore[index]
-                    posterior_statistics[test_param] = {
-                        "mean": float(np.nan_to_num(row["mean"], nan=0.0)),  # type: ignore[arg-type]
-                        "std": float(np.nan_to_num(row["sd"], nan=0.1)),  # type: ignore[arg-type]
-                        "hdi_3%": float(np.nan_to_num(row["hdi_3%"], nan=0.0)),  # type: ignore[arg-type]
-                        "hdi_97%": float(np.nan_to_num(row["hdi_97%"], nan=1.0)),  # type: ignore[arg-type]
-                        "r_hat": float(np.nan_to_num(row["r_hat"], nan=1.0)),  # type: ignore[arg-type]
-                    }
-                else:
-                    posterior_statistics[test_param] = {
-                        "mean": float(np.nan_to_num(np.mean(samples), nan=0.0)),
-                        "std": float(np.nan_to_num(np.std(samples), nan=0.1)),
-                    }
-    else:
-        # Fallback from results
-        for test_param, model_param in param_mapping.items():
-            if model_param in results["posterior_samples"]:
-                samples = results["posterior_samples"][model_param]
-                posterior_samples[test_param] = samples
+        for test_param, model_params in param_mapping.items():
+            model_param = next((name for name in model_params if name in trace.posterior), None)
+            if model_param is None:
+                continue
+            # Samples
+            samples = trace.posterior[model_param].values.flatten()
+            posterior_samples[test_param] = samples
+            # Stats
+            if model_param in summary.index:
+                row = summary.loc[model_param]  # type: ignore[index]
+                posterior_statistics[test_param] = {
+                    "mean": float(np.nan_to_num(row["mean"], nan=0.0)),  # type: ignore[arg-type]
+                    "std": float(np.nan_to_num(row["sd"], nan=0.1)),  # type: ignore[arg-type]
+                    "hdi_3%": float(np.nan_to_num(row["hdi_3%"], nan=0.0)),  # type: ignore[arg-type]
+                    "hdi_97%": float(np.nan_to_num(row["hdi_97%"], nan=1.0)),  # type: ignore[arg-type]
+                    "r_hat": float(np.nan_to_num(row["r_hat"], nan=1.0)),  # type: ignore[arg-type]
+                }
+            else:
                 posterior_statistics[test_param] = {
                     "mean": float(np.nan_to_num(np.mean(samples), nan=0.0)),
                     "std": float(np.nan_to_num(np.std(samples), nan=0.1)),
-                    "r_hat": 1.0,
                 }
+    else:
+        # Fallback from results
+        for test_param, model_params in param_mapping.items():
+            model_param = next((name for name in model_params if name in results["posterior_samples"]), None)
+            if model_param is None:
+                continue
+            samples = results["posterior_samples"][model_param]
+            posterior_samples[test_param] = samples
+            posterior_statistics[test_param] = {
+                "mean": float(np.nan_to_num(np.mean(samples), nan=0.0)),
+                "std": float(np.nan_to_num(np.std(samples), nan=0.1)),
+                "r_hat": 1.0,
+            }
 
     return {
         "posterior_samples": posterior_samples,

@@ -23,6 +23,8 @@ def logging_module(tmp_path, monkeypatch):
     monkeypatch.setenv("APGI_LOG_FILE", str(log_file))
     monkeypatch.setenv("APGI_LOG_MAX_SIZE", "1MB")
     monkeypatch.setenv("APGI_LOG_BACKUP_COUNT", "2")
+    # CI sets WARNING globally; these tests exercise INFO-level records too.
+    monkeypatch.setenv("APGI_LOG_LEVEL", "INFO")
 
     module = importlib.import_module("utils.logging_config")
     module = importlib.reload(module)

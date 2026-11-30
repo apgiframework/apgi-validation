@@ -1200,3 +1200,12 @@ FP5_MIN_GENERATIONS: int = 500  # Run at least to falsification boundary
 # ---------------------------------------------------------------------------
 P6_CE_BF10_MIN: float = 6.0  # CE status default per-subprediction threshold (Preds 5.A, 5.B, 5.D)
 P6_CE_BF10_PRED5C: float = 10.0  # Pred 5.C bifurcation criterion — highest BF threshold per APGI spec
+
+# Keep the machine-readable registry aligned with the effective values after
+# the compatibility constants above have been consolidated.
+THRESHOLD_REGISTRY.update(
+    {
+        "F2.1_PP_DIFF": F2_1_MIN_PP_DIFF,
+        "F2.1_COHENS_H": F2_1_MIN_COHENS_H,
+    }
+)

@@ -19,6 +19,10 @@ arviz>=0.17.0,<1.0.0
 # --- Neurophysiology / EEG (VP_09, VP_18, FP_09) --------------------------
 mne>=1.7.0,<1.8.0
 
+# Spectral parameterization used by utils.spectral_analysis. Keep the legacy
+# FOOOF API supported until the corresponding callers are migrated.
+fooof>=1.1.1,<2.0.0
+
 # --- Sensitivity analysis and nonlinear dynamics (FP_08, FP_11) -----------
 SALib>=1.5.0,<2.0.0
 # nolds 0.6.3 calls importlib.resources.files() on a module, which Python 3.11

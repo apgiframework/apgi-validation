@@ -108,6 +108,62 @@ def calculate_recovery_metrics(
     return metrics
 
 
+def test_bayesian_recovery_maps_beta_name_for_numpy_fallback(monkeypatch):
+    """The public recovery result keeps `beta` across sampler backends."""
+    import Falsification.FP_10_BayesianEstimationMCMC as fp10
+
+    monkeypatch.setattr(fp10, "attempt_imports", lambda: None)
+    monkeypatch.setattr(fp10, "HAS_PYMC", False)
+    monkeypatch.setattr(fp10, "HAS_ARVIZ", False)
+    monkeypatch.setattr(
+        fp10,
+        "run_mcmc_bayesian_estimation",
+        lambda **_kwargs: {
+            "trace": None,
+            "posterior_samples": {
+                "beta": np.array([0.4, 0.6]),
+                "pi_e": np.array([0.3, 0.5]),
+            },
+        },
+    )
+
+    result = fp10.run_bayesian_estimation_complete(np.array([0, 1]))
+
+    assert result["posterior_statistics"]["beta"]["mean"] == pytest.approx(0.5)
+    assert result["posterior_statistics"]["pi"]["mean"] == pytest.approx(0.4)
+
+
+def test_bayesian_recovery_maps_beta_s_name_from_pymc(monkeypatch):
+    """The PyMC variable beta_s is returned under the stable public name beta."""
+    from types import SimpleNamespace
+
+    import Falsification.FP_10_BayesianEstimationMCMC as fp10
+
+    class Summary:
+        index = {"beta_s", "pi_e"}
+        loc = {
+            "beta_s": {"mean": 0.5, "sd": 0.1, "hdi_3%": 0.3, "hdi_97%": 0.7, "r_hat": 1.0},
+            "pi_e": {"mean": 0.4, "sd": 0.1, "hdi_3%": 0.2, "hdi_97%": 0.6, "r_hat": 1.0},
+        }
+
+    trace = SimpleNamespace(
+        posterior={
+            "beta_s": SimpleNamespace(values=np.array([[0.4, 0.6]])),
+            "pi_e": SimpleNamespace(values=np.array([[0.3, 0.5]])),
+        }
+    )
+    monkeypatch.setattr(fp10, "attempt_imports", lambda: None)
+    monkeypatch.setattr(fp10, "HAS_PYMC", True)
+    monkeypatch.setattr(fp10, "HAS_ARVIZ", True)
+    monkeypatch.setattr(fp10.az, "summary", lambda _trace: Summary())
+    monkeypatch.setattr(fp10, "run_mcmc_bayesian_estimation", lambda **_kwargs: {"trace": trace})
+
+    result = fp10.run_bayesian_estimation_complete(np.array([0, 1]))
+
+    assert result["posterior_statistics"]["beta"]["mean"] == pytest.approx(0.5)
+    assert result["posterior_statistics"]["pi"]["mean"] == pytest.approx(0.4)
+
+
 @pytest.mark.parameter_recovery
 def test_parameter_recovery_accuracy():
     """Test that recovered parameters are close to true parameters."""
@@ -221,6 +277,7 @@ def test_parameter_recovery_consistency():
 
 
 @pytest.mark.parameter_recovery
+@pytest.mark.slow
 def test_posterior_coverage():
     """Test that posterior credible intervals cover true parameters."""
     try:

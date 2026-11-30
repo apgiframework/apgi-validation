@@ -47,7 +47,8 @@ def read_requirements(path: Path, seen=None) -> List[Requirement]:
 
     requirements: List[Requirement] = []
     for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
+        # pip permits an inline comment after separating whitespace.
+        line = raw.split(" #", 1)[0].strip()
         if not line or line.startswith("#"):
             continue
         if line.startswith(("-r ", "--requirement ")):

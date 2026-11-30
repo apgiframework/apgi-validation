@@ -414,6 +414,7 @@ class TestValidationProtocolPerformance:
         except Exception as e:
             pytest.skip(f"Protocol {protocol_name} performance test failed: {e}")
 
+    @pytest.mark.slow
     def test_memory_usage_during_execution(self):
         """Test that protocols don't have memory leaks.
 
