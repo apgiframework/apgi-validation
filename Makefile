@@ -1,13 +1,26 @@
 # APGI Validation Framework Makefile
 # ==================================
 
-.PHONY: help clean test test-fast test-slow test-full gui-smoke lint format threshold-lint \
+.PHONY: help clean run start run-script list-scripts gui-osf gui-validation gui-falsification \
+        gui-protocols gui-tests gui-utils gui-theory test test-fast test-slow test-full gui-smoke lint format threshold-lint \
         lock lock-check install dev-install venv docs manifest manifest-check protocols-check
 
 help:
 	@echo "Available targets:"
 	@echo "  venv           - Create virtual environment"
 	@echo "  clean          - Remove temporary files and cache directories"
+	@echo "  run APP=<name> - Run an application entry point (default: osf)"
+	@echo "                   APP: cli, osf, validation, falsification, protocols, tests, utils, theory"
+	@echo "  start          - Alias for 'make run' (accepts APP=<name>)"
+	@echo "  gui-osf        - Launch the Open Science Framework GUI"
+	@echo "  gui-validation - Launch the Validation GUI"
+	@echo "  gui-falsification - Launch the Falsification GUI"
+	@echo "  gui-protocols  - Launch the Protocols GUI"
+	@echo "  gui-tests      - Launch the Tests GUI"
+	@echo "  gui-utils      - Launch the Utilities GUI"
+	@echo "  gui-theory     - Launch the Theory GUI"
+	@echo "  run-script SCRIPT=<path> [ARGS='...'] - Run any Python script"
+	@echo "  list-scripts   - List Python scripts in the repository"
 	@echo "  test           - Run test suite (excludes slow protocol tests)"
 	@echo "  test-fast      - Run fast test suite (< 5 minutes)"
 	@echo "  test-slow      - Run only the long-running protocol tests"
@@ -30,6 +43,59 @@ venv:
 clean:
 	@echo "Cleaning temporary files and cache directories..."
 	python3 delete_pycache.py --yes
+
+# Run one of the supported application entry points. Keep this explicit so
+# `make run` never launches every protocol or maintenance script by accident.
+APP ?= osf
+run:
+	@case "$(APP)" in \
+		cli) SCRIPT=main.py ;; \
+		osf) SCRIPT=OSF_GUI.py ;; \
+		validation) SCRIPT=Validation_GUI.py ;; \
+		falsification) SCRIPT=Falsification_GUI.py ;; \
+		protocols) SCRIPT=Protocols_GUI.py ;; \
+		tests) SCRIPT=Tests_GUI.py ;; \
+		utils) SCRIPT=Utils_GUI.py ;; \
+		theory) SCRIPT=Theory_GUI.py ;; \
+		*) echo "Unknown APP='$(APP)'. Choose: cli, osf, validation, falsification, protocols, tests, utils, theory"; exit 2 ;; \
+	esac; \
+	echo "Starting $$SCRIPT..."; \
+	exec python3 "$$SCRIPT"
+
+start: run
+
+# Direct aliases make the GUI launch commands easy to discover and remember.
+gui-osf:
+	$(MAKE) run APP=osf
+
+gui-validation:
+	$(MAKE) run APP=validation
+
+gui-falsification:
+	$(MAKE) run APP=falsification
+
+gui-protocols:
+	$(MAKE) run APP=protocols
+
+gui-tests:
+	$(MAKE) run APP=tests
+
+gui-utils:
+	$(MAKE) run APP=utils
+
+gui-theory:
+	$(MAKE) run APP=theory
+
+# Run an individual script from the repository root, forwarding optional CLI
+# arguments. This covers protocol, utility, release, and maintenance scripts.
+run-script:
+	@test -n "$(SCRIPT)" || { echo "Usage: make run-script SCRIPT=path/to/script.py [ARGS='...']"; exit 2; }
+	@test -f "$(SCRIPT)" || { echo "Script not found: $(SCRIPT)"; exit 2; }
+	@case "$(SCRIPT)" in *.py) ;; *) echo "SCRIPT must be a .py file: $(SCRIPT)"; exit 2 ;; esac
+	python3 "$(SCRIPT)" $(ARGS)
+
+list-scripts:
+	find . -type f -name '*.py' -not -path './.venv/*' -not -path './.git/*' | sort
 
 test:
 	python3 -m pytest -m "not slow"
