@@ -113,20 +113,19 @@ class TestGoldenVectorsFramework:
             pytest.skip("No ignition_prob vectors in cache")
 
         for i, vector in enumerate(vectors):
-            with pytest.subTest(vector_index=i):
-                config = SSoTCoreConfig(**vector["config"])
-                core = SSoTCore(config)
+            config = SSoTCoreConfig(**vector["config"])
+            core = SSoTCore(config)
 
-                # Compute propensity
-                B_t = core._step_08_propensity(
-                    S=vector["inputs"]["S"],
-                    theta_eff=vector["inputs"]["theta_eff"]
-                )
+            # Compute propensity
+            B_t = core._step_08_propensity(
+                S=vector["inputs"]["S"],
+                theta_eff=vector["inputs"]["theta_eff"]
+            )
 
-                # Compare to golden
-                expected = vector["expected"]["B_t"]
-                assert np.isclose(B_t, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
-                    f"Vector {i}: propensity mismatch: {B_t} != {expected}"
+            # Compare to golden
+            expected = vector["expected"]["B_t"]
+            assert np.isclose(B_t, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
+                f"Vector {i}: propensity mismatch: {B_t} != {expected}"
 
     def test_decay_step_vectors(self, golden_vectors: Dict[str, Any]):
         """TC-18 (partial): Validate decay step vectors (4 cases)."""
@@ -140,22 +139,21 @@ class TestGoldenVectorsFramework:
             pytest.skip("No decay_step vectors in cache")
 
         for i, vector in enumerate(vectors):
-            with pytest.subTest(vector_index=i):
-                config = SSoTCoreConfig(**vector["config"])
-                core = SSoTCore(config)
+            config = SSoTCoreConfig(**vector["config"])
+            core = SSoTCore(config)
 
-                # Simulate decay over dt
-                # The decay factor is exp(-dt / tau_theta)
-                decay_factor = np.exp(-config.dt / config.tau_theta)
-                theta_initial = vector["inputs"]["theta"]
-                theta_0 = config.theta0
+            # Simulate decay over dt
+            # The decay factor is exp(-dt / tau_theta)
+            decay_factor = np.exp(-config.dt / config.tau_theta)
+            theta_initial = vector["inputs"]["theta"]
+            theta_0 = config.theta0
 
-                # Exact decay formula
-                theta_decayed = theta_0 + (theta_initial - theta_0) * decay_factor
+            # Exact decay formula
+            theta_decayed = theta_0 + (theta_initial - theta_0) * decay_factor
 
-                expected = vector["expected"]["theta"]
-                assert np.isclose(theta_decayed, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
-                    f"Vector {i}: decay mismatch: {theta_decayed} != {expected}"
+            expected = vector["expected"]["theta"]
+            assert np.isclose(theta_decayed, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
+                f"Vector {i}: decay mismatch: {theta_decayed} != {expected}"
 
     def test_hazard_prob_vectors(self, golden_vectors: Dict[str, Any]):
         """TC-18 (partial): Validate hazard probability vectors (5 cases)."""
@@ -169,16 +167,15 @@ class TestGoldenVectorsFramework:
             pytest.skip("No hazard_prob vectors in cache")
 
         for i, vector in enumerate(vectors):
-            with pytest.subTest(vector_index=i):
-                config = SSoTCoreConfig(**vector["config"])
+            config = SSoTCoreConfig(**vector["config"])
 
-                # Hazard probability: P(B=1) = 1 - exp(-r_max * B_t * dt)
-                B_t = vector["inputs"]["B_t"]
-                hazard_prob = 1.0 - np.exp(-config.r_max * B_t * config.dt)
+            # Hazard probability: P(B=1) = 1 - exp(-r_max * B_t * dt)
+            B_t = vector["inputs"]["B_t"]
+            hazard_prob = 1.0 - np.exp(-config.r_max * B_t * config.dt)
 
-                expected = vector["expected"]["P_ignition"]
-                assert np.isclose(hazard_prob, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
-                    f"Vector {i}: hazard probability mismatch: {hazard_prob} != {expected}"
+            expected = vector["expected"]["P_ignition"]
+            assert np.isclose(hazard_prob, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
+                f"Vector {i}: hazard probability mismatch: {hazard_prob} != {expected}"
 
 
 class TestGoldenVectorsCoverage:

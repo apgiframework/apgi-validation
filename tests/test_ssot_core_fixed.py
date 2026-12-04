@@ -225,28 +225,42 @@ class TestTC10AllostatiCostValue:
     """
 
     def test_cost_modulates_threshold(self, core: "SSoTCore"):
-        """Higher cost (from surprise) should lower threshold."""
+        """Higher cost (from surprise) should raise threshold per ηθ(C − V).
+        
+        SSOT §8.4 (EQ-ALLO-1): θ' = θ + ηθ · [C − V]
+        When C increases (high cost), θ increases. This tests with c1 > 0.
+        """
+        # Set non-zero cost weight to actually test modulation
+        core.config.c1 = 0.1  # Non-zero cost sensitivity
+        
         # Low surprise: low cost
         theta_low_S = core._step_10_allostatic(B=0, S=0.0, z_e=0.0, z_i=0.0)
 
-        # High surprise: high cost (c1 > 0, so C increases with S)
+        # High surprise: high cost (C = c1*S increases with S)
         theta_high_S = core._step_10_allostatic(B=0, S=5.0, z_e=0.0, z_i=0.0)
 
-        # Threshold should decrease with higher cost (inverse relationship)
-        assert theta_high_S < theta_low_S, \
-            f"Cost should lower threshold: {theta_high_S} should be < {theta_low_S}"
+        # Per ηθ(C − V) with positive ηθ: higher C raises threshold
+        assert theta_high_S > theta_low_S, \
+            f"Cost should raise threshold per ηθ(C−V): {theta_high_S} should be > {theta_low_S}"
 
-    def test_value_raises_threshold(self, core: "SSoTCore"):
-        """Higher expected value should raise threshold."""
+    def test_value_lowers_threshold(self, core: "SSoTCore"):
+        """Higher expected value should lower threshold per ηθ(C − V).
+        
+        SSOT §8.4 (EQ-ALLO-1): θ' = θ + ηθ · [C − V]
+        When V increases (high value), θ decreases. This tests with v1 > 0.
+        """
+        # Set non-zero value weight to actually test modulation
+        core.config.v1 = 0.1  # Non-zero exteroceptive value sensitivity
+        
         # No error: no value
         theta_no_err = core._step_10_allostatic(B=0, S=0.0, z_e=0.0, z_i=0.0)
 
-        # High exteroceptive error: high expected value (v1 > 0)
+        # High exteroceptive error: high expected value (V = v1*|z_e| increases)
         theta_high_val = core._step_10_allostatic(B=0, S=0.0, z_e=2.0, z_i=0.0)
 
-        # Threshold should increase with higher value
-        assert theta_high_val > theta_no_err, \
-            f"Value should raise threshold: {theta_high_val} should be > {theta_no_err}"
+        # Per ηθ(C − V) with positive ηθ: higher V lowers threshold
+        assert theta_high_val < theta_no_err, \
+            f"Value should lower threshold per ηθ(C−V): {theta_high_val} should be < {theta_no_err}"
 
 
 # ============================================================================

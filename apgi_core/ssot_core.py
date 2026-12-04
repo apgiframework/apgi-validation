@@ -504,17 +504,23 @@ class SSoTCore:
         Step 14: Update μ, Σ and reference statistics with ε_t; update predictions.
         EQ-EMA-1, EQ-EMA-2, EQ-PRED-1.
         
-        **Critical order**: 
-        1. Update the EMA-based precision (variance) first
-        2. Update the reference-window statistics for next timestep
-        3. Update predictions last
+        **Critical order per SSOT §10**: 
+        1. Compute precision from CURRENT variance (before update)
+        2. Use that precision for prediction update
+        3. Then update variance for next step
         
-        The reference statistics (μ_ref, σ_ref) are computed from a 5s or 10s
-        window that **excludes the current sample**, so they're used in the
-        next timestep's standardization.
+        The precision must be computed from variance at step start, not after update,
+        to match the SSOT pipeline specification.
         """
         alpha_e = 1.0 - np.exp(-self.config.dt / self.config.t_window_e)
         alpha_i = 1.0 - np.exp(-self.config.dt / self.config.t_window_i)
+        
+        # CRITICAL: Compute precision from CURRENT variance before updating it
+        # This ensures the prediction update uses precision computed at step start
+        pi_raw_e = 1.0 / (self.state.sigma_e_sq + EPSILON_STAB)
+        pi_raw_i = 1.0 / (self.state.sigma_i_sq + EPSILON_STAB)
+        self.state.pi_e = np.clip(pi_raw_e, PI_MIN, PI_MAX)
+        self.state.pi_i = np.clip(pi_raw_i, PI_MIN, PI_MAX)
         
         # Update running mean and variance for precision (EMA form)
         # Variance residual uses mean **before** ε_t is incorporated
@@ -537,15 +543,7 @@ class SSoTCore:
         self.state.sigma_ref_i = (1.0 - alpha_i) * self.state.sigma_ref_i + \
                                  alpha_i * np.sqrt(self.state.sigma_i_sq)
         
-        # CRITICAL FIX: Recompute precision from UPDATED variance before using it
-        # Previous bug: predictions used stale precision from previous timestep
-        # Now we recompute precision from the variance we just updated
-        pi_raw_e = 1.0 / (self.state.sigma_e_sq + EPSILON_STAB)
-        pi_raw_i = 1.0 / (self.state.sigma_i_sq + EPSILON_STAB)
-        self.state.pi_e = np.clip(pi_raw_e, PI_MIN, PI_MAX)
-        self.state.pi_i = np.clip(pi_raw_i, PI_MIN, PI_MAX)
-        
-        # Update predictions (EQ-PRED-1) using the NEW precision
+        # Update predictions (EQ-PRED-1) using precision computed from step-start variance
         eta_pred = 0.1  # Learning rate (in [0, 2/Π_max))
         self.state.x_hat_e += eta_pred * self.state.pi_e * eps_e
         self.state.x_hat_i += eta_pred * self.state.pi_i * eps_i

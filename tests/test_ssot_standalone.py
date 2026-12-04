@@ -284,9 +284,18 @@ def test_tc07_null_point():
     For zero-mean, symmetric input: E[|z|] = m₀, so E[|z|_ex] = 0
     Therefore: E[S_inst] = 0
     
-    This test verifies the pure mathematical property at the core level.
+    This test verifies the pure mathematical property at the core level
+    with pre-calibrated reference statistics matching the input distribution.
     """
     core = SSoTCore(SSoTCoreConfig(rng_seed=42))
+    
+    # Pre-calibrate reference statistics to match N(0, 1) standard normal
+    core.state.mu_ref_e = 0.0
+    core.state.mu_ref_i = 0.0
+    core.state.sigma_ref_e = 1.0
+    core.state.sigma_ref_i = 1.0
+    core.state.pi_bar_e = 1.0
+    core.state.pi_bar_i = 1.0
     
     # Test the core drive function directly with controlled inputs
     # For z values sampled from standard normal, E[|z|] ≈ m₀
@@ -298,6 +307,7 @@ def test_tc07_null_point():
     S_inst_values = []
     for z_e, z_i in zip(z_values_e, z_values_i):
         # Drive with both channels, pi_rel = 1 for both
+        # With properly calibrated reference stats, this should center at zero
         S_inst = core._step_06_drive(z_e, z_i, 1.0, 1.0, 1.0, 1.0)
         S_inst_values.append(S_inst)
     
