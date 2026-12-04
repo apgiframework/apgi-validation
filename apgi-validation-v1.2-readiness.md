@@ -1,22 +1,5 @@
 # APGI framework v1.2 readiness assessment
 
-**Status: blocked; not a release certification.** This is an initial assessment of
-the validation repository, not evidence that all SSOT requirements have been
-checked. The framework, the application, and the registered protocol bundle have
-separate versions. The application remains 1.3.0 and the locked bundle remains
-1.1.0; neither is evidence of framework v1.2 conformance.
-
-## Source and authority
-
-The supplied [v1.2 SSOT](../sources/APGI-Single-Source-of-Truth-v1.2.md) is
-preserved byte-for-byte with SHA-256
-`6f95fc8e274acc0615e66ce4c7a6a93edf359cce942d7d219ae63aa1fe201de8`.
-It is a working source, not an independently verified OSF registration or a
-pinned apgi-lean registry. SSOT §3 gives the registered protocol and amendments
-precedence for confirmatory methods and decisions. The registry, source pins,
-approved 1.1-to-1.2 mapping, and authoritative registered records must be
-obtained and compared before changing the locked protocol bundle or its hashes.
-
 ## Observed implementation gaps
 
 These observations identify work, not an exhaustive audit of every implementation.
