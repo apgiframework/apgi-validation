@@ -1,15 +1,15 @@
 {
   "$schema": "schemas/protocol.schema.json",
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "protocol_id": "APGI-P02",
   "registry_ep": "EP-2",
   "registry_protocol_label": "Protocol 2 — Somatic-AgentSim",
   "title": "Active Inference Agent Simulations: Adaptive Advantages of Somatic Markers",
   "paper": "APGI Paper 1",
   "osf_url": "https://osf.io/t5hcq",
-  "version": "1.1.0",
-  "last_updated": "2026-10-16",
-  "specification_date": "2026-10-16",
+  "version": "1.2.0",
+  "last_updated": "2026-12-03",
+  "specification_date": "2026-12-03",
   "study_status": "pre_collection",
   "description": "Seven-architecture active-inference simulation benchmark with separate held-out human IGT model comparison; CP-3a calibration and identifiability are prerequisites. Pred 2.F–2.G are exploratory.",
   "prediction_cluster": "Pred 2.A–G",
@@ -29,6 +29,13 @@
         ],
         "reward_ratio_strict_minimum": 1.15,
         "permutation_alpha": 0.01
+      },
+      "severity": {
+        "tier": "B",
+        "label": "CE",
+        "table15_cell": "B: CE",
+        "source": "OSF Table 15, row Pred 2.A (p. 54)",
+        "amended_by": null
       }
     },
     {
@@ -47,22 +54,51 @@
         "floor": 0.6,
         "binomial_alpha": 0.01
       },
-      "interpretation": "Property of implemented model under frozen environment; not independent empirical confirmation."
+      "interpretation": "Property of implemented model under frozen environment; not independent empirical confirmation.",
+      "severity": {
+        "tier": "B",
+        "label": null,
+        "table15_cell": "B",
+        "source": "OSF Table 15, row Pred 2.B (p. 54)",
+        "amended_by": null
+      }
     },
     {
       "id": "Pred 2.C",
       "status": "confirmatory",
       "claim": "Somatic marker retrieval (M̂) temporally precedes threshold crossing (θₜ)",
-      "confirming_evidence": "Cross-correlation peak at negative lag; M_hat leads by >=1 trial in >=75% of ignition events, with Kendall tau >0.3. The confirmatory statistic is median within-seed tau across independent seeds, with a seed-level bootstrap 95% CI.",
+      "confirming_evidence": "Cross-correlation peak at negative lag (M̂ leading); median within-seed Kendall τ > 0.3 across the n = 1,000 seeds with a seed-level bootstrap 95% CI (the confirmatory statistic); the fraction of ignition events with M̂ leading by ≥ 1 trial (≥ 75% in the hypothesis) is a separate within-seed summary, not a decision criterion",
       "falsifying_evidence": "M̂ activation simultaneous with or lagging threshold crossing",
       "indeterminate_rule": "Failure to confirm alone is not evidence of falsification. Apply the registered interval/evidence rule and admissibility gate.",
-      "source": "OSF Table 19, supplemented by detailed protocol decision rules below.",
+      "source": "OSF Table 19, supplemented by detailed protocol decision rules below. Amended by OSF Amendment 2 (A2-E21, A2-E22); the registered text is kept under v1_1_text.",
       "confirming_thresholds": {
-        "lead_trials_minimum": 1,
-        "events_fraction_minimum": 0.75,
-        "kendall_tau_strict_minimum": 0.3
+        "median_within_seed_kendall_tau_strict_minimum": 0.3,
+        "seed_level_bootstrap_ci": 0.95,
+        "seeds": 1000,
+        "lead_trials_minimum_summary": 1,
+        "leading_events_fraction_summary": 0.75,
+        "summary_note": "The ≥ 75% leading fraction is a within-seed summary, not a decision criterion (A2-E21)."
       },
-      "analysis": "Within each seed, cross-correlate M_hat(c,a) and ignition signal B_t over +/-5 trials; take the peak extremum and compute within-seed Kendall tau at that lag. Aggregate across seeds; events are not independent replications. OSF Table 6 and Protocol 2 Pred 2.C."
+      "analysis": "Within each seed, cross-correlate M_hat(c,a) and ignition signal B_t over +/-5 trials; take the peak extremum and compute within-seed Kendall tau at that lag. Aggregate across seeds; events are not independent replications. OSF Table 6 and Protocol 2 Pred 2.C.",
+      "severity": {
+        "tier": "B",
+        "label": null,
+        "table15_cell": "B",
+        "source": "OSF Table 15, row Pred 2.C (p. 54)",
+        "amended_by": null
+      },
+      "v1_1_text": {
+        "confirming_evidence": "Cross-correlation peak at negative lag; M_hat leads by >=1 trial in >=75% of ignition events, with Kendall tau >0.3. The confirmatory statistic is median within-seed tau across independent seeds, with a seed-level bootstrap 95% CI.",
+        "confirming_thresholds": {
+          "lead_trials_minimum": 1,
+          "events_fraction_minimum": 0.75,
+          "kendall_tau_strict_minimum": 0.3
+        }
+      },
+      "amended_by": [
+        "A2-E21",
+        "A2-E22"
+      ]
     },
     {
       "id": "Pred 2.D",
@@ -76,7 +112,15 @@
         "permutation_alpha": 0.01,
         "permutations": 10000,
         "high_volatility": 0.6
-      }
+      },
+      "severity": {
+        "tier": "B",
+        "label": null,
+        "table15_cell": "B",
+        "source": "OSF Table 15, row Pred 2.D (p. 54)",
+        "amended_by": null
+      },
+      "v1_2_check": "A2-E40: permutation p < 0.01 with 10,000 permutations applies (already stated)."
     },
     {
       "id": "Pred 2.E",
@@ -90,7 +134,15 @@
         "delta_bic_minimum_vs_each": 10,
         "cross_validation_alpha": 0.01
       },
-      "framework_falsifier": "F2: deltaBIC<=0 versus best alternative across all registered datasets; single-dataset failure is not automatically F2."
+      "framework_falsifier": "F2: deltaBIC<=0 versus best alternative across all registered datasets; single-dataset failure is not automatically F2.",
+      "severity": {
+        "tier": "A",
+        "label": null,
+        "table15_cell": "A: framework",
+        "source": "OSF Table 15, row Pred 2.E (p. 54)",
+        "amended_by": null
+      },
+      "recovery_gate": "A2.5: the human-IGT model comparison is decisive only if synthetic recovery reaches a median range-scaled error below 20%; a failed gate means the comparison is not run and is never a falsifier."
     },
     {
       "id": "Pred 2.F",
@@ -99,7 +151,14 @@
       "confirming_evidence": "Ignition coefficient p < 0.01 in P(strategy_change) ~ ignition + |ε| + controls",
       "falsifying_evidence": "None registered (exploratory; no falsifying weight)",
       "indeterminate_rule": "Failure to confirm alone is not evidence of falsification. Apply the registered interval/evidence rule and admissibility gate.",
-      "source": "OSF Table 19, supplemented by detailed protocol decision rules below."
+      "source": "OSF Table 19, supplemented by detailed protocol decision rules below.",
+      "severity": {
+        "tier": null,
+        "label": "Exploratory",
+        "table15_cell": "Exploratory",
+        "source": "OSF Table 15, row Pred 2.F (p. 55)",
+        "amended_by": null
+      }
     },
     {
       "id": "Pred 2.G",
@@ -108,7 +167,14 @@
       "confirming_evidence": "Across-seed median τ reported descriptively",
       "falsifying_evidence": "None registered (cannot adjudicate Pred 6.C)",
       "indeterminate_rule": "Failure to confirm alone is not evidence of falsification. Apply the registered interval/evidence rule and admissibility gate.",
-      "source": "OSF Table 19, supplemented by detailed protocol decision rules below."
+      "source": "OSF Table 19, supplemented by detailed protocol decision rules below.",
+      "severity": {
+        "tier": null,
+        "label": "Exploratory",
+        "table15_cell": "Exploratory (computational proxy; cannot adjudicate Pred 6.C)",
+        "source": "OSF Table 15, row Pred 2.G (p. 54)",
+        "amended_by": null
+      }
     }
   ],
   "participants": {
@@ -190,11 +256,36 @@
     "base_registration_url": "https://osf.io/yk29g",
     "base_registration_date": "2026-08-24",
     "amendment": {
-      "number": 1,
-      "document_stated_date": "2026-10-16",
-      "identifier": null,
-      "verification_status": "Not independently verified; source date is after export date."
-    }
+      "number": 2,
+      "document_stated_date": "2026-11-30",
+      "planned_filing_date": "2026-12-04",
+      "filing_status": "pending",
+      "identifier": "https://osf.io/yk29g",
+      "doi": null,
+      "filing_document": "APGI-OSF-Amendment-2.docx (filing version, prepared 2026-11-30, finalized 2026-12-03)",
+      "filing_document_sha256": "914951d639b42498346891a03ef63f3b86a1d2415d9bd98d165a5063d0c60983",
+      "verification_status": "Not yet filed. Amendment 2 is to be filed on OSF (osf.io/yk29g) on 2026-12-04 (moved by the author from 2026-12-01); its DOI is recorded on filing (blocker B-14). Until filing, the registered Amendment 1 wording governs every changed rule in this file."
+    },
+    "amendment_history": [
+      {
+        "number": 1,
+        "document_stated_date": "2026-10-22",
+        "identifier": "https://osf.io/yk29g",
+        "doi": null,
+        "filing_status": "filed",
+        "verification_status": "Verified against the osf.io/yk29g update history on 2026-10-22."
+      },
+      {
+        "number": 2,
+        "document_stated_date": "2026-11-30",
+        "planned_filing_date": "2026-12-04",
+        "filing_status": "pending",
+        "identifier": "https://osf.io/yk29g",
+        "doi": null,
+        "verification_status": "Not yet filed. Amendment 2 is to be filed on OSF (osf.io/yk29g) on 2026-12-04 (moved by the author from 2026-12-01); its DOI is recorded on filing (blocker B-14). Until filing, the registered Amendment 1 wording governs every changed rule in this file."
+      }
+    ],
+    "governing_rule": "Not yet filed. Amendment 2 is to be filed on OSF (osf.io/yk29g) on 2026-12-04 (moved by the author from 2026-12-01); its DOI is recorded on filing (blocker B-14). Until filing, the registered Amendment 1 wording governs every changed rule in this file."
   },
   "apgi_parameters": {
     "model": "Reduced empirical specification: seven core quantities plus somatic modulation; not eight freely fitted parameters in every dataset.",
@@ -241,23 +332,76 @@
         0.3,
         0.7
       ],
-      "role": "somatic modulation gain; not independently identifiable from Pi_i using behavior alone"
+      "role": "somatic modulation gain; not independently identifiable from Pi_i using behavior alone",
+      "typical_range_source": "OSF Table 23: 'typically 0.3–0.7 in healthy adults' (descriptive; no decision rule uses it)",
+      "ssot_v1_2_range": [
+        0.1,
+        1.2
+      ],
+      "ssot_v1_2_waking_band": [
+        0.3,
+        0.8
+      ],
+      "conflict_note": "F65, acknowledged difference (author decision 2026-12-03; apgi-lean KC-BETA-SM-RANGE): the registered range [0.3, 0.7] lies inside the SSOT v1.2 range [0.1, 1.2] and its waking band [0.3, 0.8], so registered fits stay admissible. No decision rule uses β_SM; a fit at the 0.7 bound is reported as a boundary estimate."
     },
     "kappa": {
       "value": null,
       "unit": "ATP/bit",
       "status": "uncalibrated",
-      "role": "energy-information bridge only; never ignition steepness"
+      "role": "energy-information bridge only; never ignition steepness",
+      "band_note": "A2-E30–E34: the registered [10, 10⁴] ATP/bit consistency band applies to κ_syn (synaptic estimator level, declared before calibration), not to κ; κ itself has no adopted value (SSOT v1.2 sensitivity span 3 × 10³ – 10⁹ ATP/bit)."
     },
     "gain_interpretation": "Pi_i in the reduced confirmatory model is salience-weighted gain; HEP is a candidate indicator, not a direct inverse-variance measurement.",
-    "accumulation": "S_next=(1-a_S)*S+a_S*u; a_S=1-exp(-dt/tau_S); u uses calibration-fixed relative gains and excess magnitudes abs(z)-sqrt(2/pi).",
-    "threshold": "dtheta/dt=-(theta-theta_0)/tau_theta+c_theta*C-Delta_info*V_info+gamma_NE*NE",
+    "accumulation": "S_next=(1-a_S)*S+a_S*S_inst; a_S=1-exp(-dt/tau_S); S_inst uses calibration-fixed relative gains and excess magnitudes abs(z)-sqrt(2/pi).",
+    "threshold": "dtheta/dt=-(theta-theta_0)/tau_theta+c_theta*C-Delta_info*V_info+gamma_NE_theta*NE",
     "somatic_modulation": "Pi_i_eff=Pi_i_baseline*exp(beta_SM*M_hat)",
     "precision_adaptation": "dPi_i/dt=eta*(abs(epsilon_i)-Pi_i)+rho*(Pi_i_opt-Pi_i)",
     "ignition": "p_k=1-exp(-r_max*sigmoid(gamma_sig*(S-theta))*dt); single trial-window sigmoid sampling is a distinct convention, never interchanged within a protocol.",
     "time_step": "dt=0.01 s reduced reference; dt<=min(tau_S,tau_theta,tau_Pi)/10; active reservoir additionally requires dt<=tau_res/10.",
     "parameter_manifest_status": "Required before confirmatory fitting; no unspecified coefficient is assigned a legacy default.",
-    "source": "OSF §§1.5–1.5.1; Mathematical Specification; Notation Appendix"
+    "source": "OSF §§1.5–1.5.1; Mathematical Specification; Notation Appendix; SSOT v1.2 §§7–9, §17 (draft 6f95fc8e); Amendment 2 A2.5, A2-E30–E35, A2-E41, A2-E52, A2-E53",
+    "accumulation_ssot_v1_2": "EQ-LEAK-1 with EQ-DRIVE-1 and EQ-EXCESS-1 (m0 = sqrt(2/pi)); identical form.",
+    "drive_symbol_mapping": "A2-E41: the registration writes this drive u(t) (OSF Table 1, Πⁱ row: \"(input to S; §1.5): the instantaneous precision-weighted excess drive with relative gains, written S_inst(t) in SSOT v1.2 (EQ-DRIVE-1); SSOT v1.2 uses u(t) for the urgency read-out of the effective threshold (EQ-URG-1, an extension that is 0 by default), which this registration does not use\").",
+    "precision_adaptation_mapping": "A2-E35. Note. The reduced precision equation of rows η_Π and ρ_Π is a named single-level variant of SSOT EQ-PREC-ODE-1 with an allostatic restoring target, registered as written. With the cross-level couplings off (C_down = C_up = 0), α_Π = η_Π and 1/τ_Π = η_Π + ρ_Π it reads dΠⁱ/dt = −Πⁱ/τ_Π + α_Π·|εⁱ| + ρ_Π·Πⁱ_opt, which equals EQ-PREC-ODE-1 exactly when ρ_Π·Πⁱ_opt = 0. For η_Π + ρ_Π > 0 the rate is strictly decreasing in Πⁱ, and its one equilibrium Πⁱ* = (η_Π·|εⁱ| + ρ_Π·Πⁱ_opt)/(η_Π + ρ_Π) lies between |εⁱ| and Πⁱ_opt. Πⁱ_opt keeps its Table 23 meaning (positive real) and is not set to 0; η_Π and ρ_Π carry s⁻¹ (§1.5).",
+    "threshold_form_used": "registered (OSF §1.5, p. 5)",
+    "threshold_ssot_v1_2": "dθ/dt = −(θ − θ₀)/τ_θ + η_θ[C(t) − V(t)] + δ_reset·Σₖ δ_D(t − tₖ) + ξ_θ(t) (EQ-ALLO-C1); θ_eff = θ·(1 + γ_NE·g_NE) as a read-out only (EQ-NE-1, EQ-THEFF-1).",
+    "threshold_mapping": "A2-E52. Note (no equation changes). The threshold equation of §1.5 is registered as written and is the form every protocol fits. Its relation to SSOT v1.2 EQ-ALLO-C1, dθ/dt = −(θ − θ₀)/τ_θ + η_θ[C(t) − V(t)] + δ_reset·Σₖ δ_D(t − tₖ) + ξ_θ(t), with C(t) = c₁·S(t) + c₂·B(t−1) (EQ-COST-1) and V(t) = v₁·|zᵉ| + v₂·|zⁱ_eff| (EQ-VAL-1), is: (a) Cost. Cₜ is the metabolic cost of the just-completed ignition, so c_θ·Cₜ is the per-event increment that v1.2 writes as η_θ·c₂·B(t−1) and δ_reset·B(t); these are one increment one step apart and are not separately identifiable (A2.5, RD-C2-RESET). The registered form has no S-dependent cost term (c₁ = 0). (b) Value. Δ_info·V_info,t corresponds to η_θ·V(t); V_info,t is the expected Bayesian surprise, and V(t) is its v1.2 first-order proxy. (c) Noradrenaline. γ_NE^θ·NE(t) is an additive rate on θ; v1.2 applies noradrenaline to the effective-threshold read-out, θ_eff = θ·(1 + γ_NE·g_NE) with |γ_NE|·g_NE ≤ 0.5 (EQ-NE-1, EQ-THEFF-1). The two forms are not equal. For NE constant over many τ_θ they give the same stationary threshold shift when τ_θ·γ_NE^θ·NE = θ*·γ_NE·g_NE, where θ* is the stationary threshold. Protocol analyses use the registered form; a model prediction simulated with the v1.2 core states which form it uses.",
+    "threshold_mapping_proof": "Every claim of A2-E52 is proved in Lean (apgi-lean Apgi/Coverage.lean, section A2-E52; claim CL-47, axioms propext, Classical.choice, Quot.sound only). (a) cost: allostatic_two_step_event, reset_cost_two_step, reset_cost_two_step_eq, osf_cost_matches_v12_iff (c_θ = e^{−dt/τ_θ}·δ_reset + η_θ·c₂); (b) value and the between-event rate: osfThetaRate_eq_allo, osfPath_hasDerivAt; (c) noradrenaline: osfThetaRate_eq_zero_iff, alloPath_tendsto, osf_ne_stationary_shift, osf_ne_stationary_agree_iff, osf_ne_transient_gap, osf_ne_transient_ne. The statistical non-identifiability of c₂ and δ_reset (RD-C2-RESET) is a recovery result, not a Lean claim.",
+    "somatic_modulation_relation": "A2-E53. Note (no equation changes). The somatic-marker form Πⁱ_eff = Πⁱ_baseline·exp(β_SM·M̂(c,a)) is registered as written and is the form protocol analyses fit. SSOT v1.2 EQ-PREC-SM-1 writes Πⁱ_eff = clamp[Π_min, Π_max](g_NE·Πⁱ_baseline·exp(β_SM·M̂(c,a))). The two are equal when g_NE = 1 and the product lies inside the clamp band. Otherwise the registered Πⁱ_baseline stands for the v1.2 product g_NE·Πⁱ_baseline; the two factors are identified only as that product. The route g_NE → Πⁱ_eff that A2.2 names is this product: under the registered form, an atomoxetine effect on Πⁱ_eff is a change in that product and is not attributed to g_NE alone. A model prediction simulated with the v1.2 core states which form it uses.",
+    "somatic_mapping_proof": "Proved in Lean (apgi-lean Apgi/Coverage.lean, section A2-E53; axioms propext, Classical.choice, Quot.sound only): precEff_one_eq_osfSomatic, precEff_eq_osfSomatic_product, precClamp_eq_self, a2e53_agree_inside_clamp, a2e53_product_inside_clamp; the product identification is gain_product_not_injective.",
+    "ignition_ssot_v1_2": "EQ-IGN-2 with EQ-HAZARD-1; identical dt-invariant hazard (θ = θ_eff when all modulators are off).",
+    "simulation_operating_point": {
+      "id": "OP-V12",
+      "gamma_sig": 7.5,
+      "gamma_sig_unit": "AU^-1",
+      "theta_0": 0.62,
+      "theta_0_unit": "AU",
+      "r_max": 10,
+      "r_max_unit": "s^-1",
+      "r_max_status": "design value until fitted to data",
+      "gamma_sig_times_theta_0": 4.65,
+      "propensity_floor": 0.0095,
+      "stimulus_free_hazard_s_minus_1": 0.095,
+      "scope": "Disclosure in Amendment 2 (not an amendment): simulations reported as model predictions run at OP-V12 or at a stated operating point. The canonical default θ₀ = 0.35 AU is unchanged; no estimand or decision rule changes."
+    },
+    "parameter_recovery_gate": {
+      "rule": "A2.5: a decisive model comparison runs only if synthetic recovery reaches a median range-scaled error below 20% across the intended parameter range. A failed gate means the comparison is not run; it is never a falsifier. The registered HIGH-tier target r > 0.85 stays.",
+      "median_range_scaled_error_strict_maximum": 0.2,
+      "dispositions": "Fixed from external measurement, constrained by a stated informative prior, or redesignated as requiring auxiliary measurement; never retained as freely fitted.",
+      "requires_auxiliary_measurement": [
+        "τ_θ (RD-TAU-THETA)",
+        "η_θ·c₁ (RD-K-C1)",
+        "η_θ·c₂ (RD-K-C2)",
+        "η_θ·v₂ (RD-K-V2)",
+        "c₂ / δ_reset pair (RD-C2-RESET)"
+      ],
+      "reporting_rule": "η_θ is never reported alone; only k_V = η_θ·v₁, which passes the gate, may be interpreted.",
+      "limit": "Behavior-level recovery (fits to reports) has not been run; it is required before any behavioral fit is reported (SSOT v1.2 §17)."
+    },
+    "symbol_notes": "reduced_quantities 'eta' and 'rho' are η_Π and ρ_Π of the precision equation (s⁻¹); ρ_Π is not the spectral radius. 'theta_0' is on the excess-surprise scale (SSOT v1.2 EQ-EXCESS-1).",
+    "v1_1_text": {
+      "accumulation": "S_next=(1-a_S)*S+a_S*u; a_S=1-exp(-dt/tau_S); u uses calibration-fixed relative gains and excess magnitudes abs(z)-sqrt(2/pi)."
+    }
   },
   "ethics": {
     "committee": "IRB / Ethics Committee",
@@ -282,7 +426,8 @@
     "exceptions": [
       "Pred 1.E interval/model comparison",
       "Pred 5.E interval equivalence",
-      "Pred 7.A cross-validated incremental prediction"
+      "Pred 7.A cross-validated incremental prediction",
+      "Pred 1.G per-participant mixture classification with group Clopper–Pearson majority rule"
     ],
     "framework_family": [
       1,
@@ -294,12 +439,16 @@
     "framework_by_fdr_q": 0.05,
     "framework_confirmation": "At least 4/5 primary protocols, combined hierarchical BF10>=100, and at most one Scenario E protocol. Protocol 0 is a gate; 2 contributes F2; 6 is CE.",
     "protocol_alpha_specification": "Protocol 2 (Somatic-AgentSim): Permutation Go/No-Go tests α = 0.01, two-tailed, 10,000 permutations. Model comparison is adjudicated on ΔBIC, not Bayes factors: Pred 2.E requires ΔBIC ≥ 10 in favor of APGI-full against each of Standard PP and GNWT-only, with cross-validation log-likelihood improvement p < 0.01. Framework-falsifier F2 is triggered at ΔBIC ≤ 0 versus the best alternative across all pre-registered Protocol 2 datasets. The BF₁₀ ≥ 100 entry in Table 3 (§3.1.2) is a target for the hierarchical Bayesian human-IGT fit and is not the Pred 2.E or F2 decision criterion.",
-    "decision_precedence": "Prediction-specific estimands, interval/evidence rules and admissibility gates govern over abbreviated source summaries. The A–F matrix applies only where both frequentist and Bayesian hypotheses are explicitly defined; do not invent a point-null Bayes factor. Nonsignificance or a point estimate alone does not establish equivalence or falsification; specificity requires a direct contrast. Unresolved interval bounds or multiplicity allocations require prospective analysis lock."
+    "decision_precedence": "Prediction-specific estimands, interval/evidence rules and admissibility gates govern over abbreviated source summaries. The A–F matrix applies only where both frequentist and Bayesian hypotheses are explicitly defined; do not invent a point-null Bayes factor. Nonsignificance or a point estimate alone does not establish equivalence or falsification; specificity requires a direct contrast. Unresolved interval bounds or multiplicity allocations require prospective analysis lock.",
+    "severity_rule": "A2-E39. Note. The severity of a row is the Table 15 tier of the code whose pre-registered falsifying result the row states (Table 15 governs per-code tiers; Amendment 2, A2.1). Codes cited only as confirming or convergent evidence keep their own Table 15 tier and do not set the row's grade.",
+    "table19_rule": "A2-E40. Note. Table 19 summarizes each code's criteria. Where Table 15 (Master Prediction Register) states a criterion for a code that the code's Table 19 row omits, the Table 15 criterion applies as stated: the ≥ 2-failure demotion rule of Protocol 0 (Pred 0.A–0.C), the permutation test p < 0.01 with 10,000 permutations (Pred 2.D), incremental R² > 0.02 (Pred 3.A), the contrast null p > 0.20 (Pred 3.C) and BF₁₀ ≥ 100 (Pred 4.A–4.C). Where both tables state a criterion for the same code they agree."
   },
   "submission_blocking_issues": [
     "CP-3a calibration, scaled information-matrix pre-check and parameter/observation manifest must pass before confirmatory simulation.",
     "Pilot convergence archive unverified; pilot data cannot enter confirmatory tests.",
-    "Final site-specific eligibility, approvals, roles, observation model and executable analysis manifest must be prospectively locked; source specification is not a completed operational study authorization."
+    "Final site-specific eligibility, approvals, roles, observation model and executable analysis manifest must be prospectively locked; source specification is not a completed operational study authorization.",
+    "Amendment 2 filing (planned 2026-12-04) and its DOI must be recorded before this file is cited as registered (B-14).",
+    "Each confirmatory simulation sweep must record its operating point (OP-V12 or stated) in the released configuration before running."
   ],
   "specification_sections": [
     {
@@ -311,7 +460,7 @@
     {
       "heading": "Agent Architecture",
       "source_start_paragraph_line": 1862,
-      "text": "The computational protocol implements a hierarchical active inference agent with: separate interoceptive and exteroceptive generative models (both 3-level hierarchies); dynamic precision-weighting (Πᵉ and Πⁱ updated online); somatic marker learning where M(c,a) updates via reward prediction errors; a global workspace layer governed by the ignition equation (Sₜ > θₜ); and threshold adaptation following the Euler discretization of the canonical threshold equation (§1.5): θₜ₊₁ = θₜ + Δt·[−(θₜ − θ₀)/τ_θ + c_θ·Cₜ − Δ_info·V_info,t + γ_NE·NE(t)].",
+      "text": "The computational protocol implements a hierarchical active inference agent with: separate interoceptive and exteroceptive generative models (both 3-level hierarchies); dynamic precision-weighting (Πᵉ and Πⁱ updated online); somatic marker learning where M(c,a) updates via reward prediction errors; a global workspace layer governed by the ignition equation (Sₜ > θₜ); and threshold adaptation following the Euler discretization of the canonical threshold equation (§1.5): θₜ₊₁ = θₜ + Δt·[−(θₜ − θ₀)/τ_θ + c_θ·Cₜ − Δ_info·V_info,t + γ_NE^θ·NE(t)]",
       "role": "source_context; curated structured decisions govern conflicts"
     },
     {
@@ -359,8 +508,11 @@
     {
       "heading": "Pred 2.C — Somatic-marker retrieval leads threshold crossing",
       "source_start_paragraph_line": 1912,
-      "text": "Somatic-marker retrieval M̂ temporally precedes threshold crossing θₜ: the cross-correlation between M̂ activation and the ignition signal Bₜ peaks at negative lag, with M̂ leading by ≥ 1 trial in ≥ 75% of ignition events (Kendall τ > 0.3 with n = 1,000 seeds; τ = 0.3 is well above the detection floor at this n). Falsified if M̂ activation is simultaneous with or lags threshold crossing (cross-correlation peak at lag 0 or positive).",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "text": "Somatic-marker retrieval M̂ temporally precedes threshold crossing θₜ: the cross-correlation between M̂ activation and the ignition signal Bₜ peaks at negative lag, with median within-seed Kendall τ > 0.3 across n = 1,000 seeds as the confirmatory statistic (τ = 0.3 is well above the detection floor at this n); M̂ leading by ≥ 1 trial in ≥ 75% of ignition events is a separate within-seed summary (Table 6). Falsified if M̂ activation is simultaneous with or lags threshold crossing (cross-correlation peak at lag 0 or positive).",
+      "role": "source_context; curated structured decisions govern conflicts",
+      "amended_by": [
+        "A2-E22"
+      ]
     },
     {
       "heading": "Pred 2.D — β_SM specificity",
@@ -408,29 +560,52 @@
   "provenance": {
     "source_files": [
       {
-        "file": "OSF-Preregistration.docx",
-        "sha256": "ec17e6fcbe4a61d278baba42984734255e1b7b53607b30450b7d6e2334d26cd9"
+        "file": "APGI-OSF-Preregistration.docx",
+        "sha256": "05dd7a511e06663a3757827cc253bd53f7850a9f373667856928047d7d85bbf1"
       },
       {
-        "file": "Protocols.docx",
-        "sha256": "09a9d6c6d3827b4f8e320898f9cf0ba5fee0f85ae4198d783a5811cf9f6ff6d4"
+        "file": "APGI-Protocols.docx",
+        "sha256": "e5862882811c34b5111cbd3079d8e918563ceec12fa03c42702ff81ed3d7120c"
       },
       {
-        "file": "Mathematical-Specification.docx",
-        "sha256": "6de4017113b2653c0d0b73ae22775f2cd32f3e8ca5c14d3d64da4130ea32f2fa"
+        "file": "APGI-Mathematical-Specifications.docx",
+        "sha256": "bffe89ff88fc85b790b7286cf5c372a1674e897c8e5b88046549c900452c9083"
       },
       {
-        "file": "Notation-Appendix.docx",
-        "sha256": "37f74a40313fb76210d43238429eb371d606996f0b758212b21db1f837ad4a82"
+        "file": "APGI-Notation-Appendix.docx",
+        "sha256": "43fd6274cc6cf5ead578251dafb31c9d31c020774a80581a9283d27cb3f48ad6"
       }
     ],
     "input_file": "protocol_2_somatic_agent_sim.json",
     "input_sha256": "573eae7588f2a509a8699179b642858e3a2928a901d49ea2cc5800b3cb900ec7",
     "input_version": "2.0.0",
-    "precedence": "OSF governs empirical design and statistical decisions; Mathematical Specification governs equations; Notation Appendix governs symbols. Detailed decision rules supersede shorthand summaries; unresolved conflicts are flagged.",
+    "precedence": "OSF registration (Amendment 1) as amended by Amendment 2 governs empirical design, statistical decisions and the equation forms protocols fit; where Amendment 2 is not yet filed, the registered Amendment 1 wording governs. SSOT v1.2 states the canonical core and notation; Amendment 2 notes A2-E35, A2-E41, A2-E52 and A2-E53 map the registered Table 1 and §1.5 forms to it. Detailed decision rules supersede shorthand summaries; unresolved conflicts are flagged.",
     "legacy_policy": "Reconstructed from current specifications; unsupported apparatus, approvals, counts and numerical defaults are not silently carried forward.",
     "source_excerpt_policy": "Specification sections preserve source context; structured decision rules and listed conflict resolutions govern this export. Editorial requests embedded in documents are not executed.",
-    "input_schema_sha256": "6696a50371fd1b695b03cba5d071dcd2d9c89f92642084de500f6bfdd2499070"
+    "input_schema_sha256": "6696a50371fd1b695b03cba5d071dcd2d9c89f92642084de500f6bfdd2499070",
+    "v1_1_release_input": {
+      "file": "protocol_2_somatic_agent_sim.json",
+      "sha256": "9782a42416f8928970562cda3ec6d34a8d8a656a5af42cf1c0347daa03d1fe0b",
+      "version": "1.1.0"
+    },
+    "v1_2_sources": [
+      {
+        "file": "APGI-OSF-Amendment-2.docx",
+        "sha256": "914951d639b42498346891a03ef63f3b86a1d2415d9bd98d165a5063d0c60983",
+        "role": "Amendment 2 filing version (governs on filing)"
+      },
+      {
+        "file": "APGI-Single-Source-of-Truth.md (v1.2 draft)",
+        "sha256": "6f95fc8e274acc0615e66ce4c7a6a93edf359cce942d7d219ae63aa1fe201de8",
+        "role": "canonical core and notation"
+      },
+      {
+        "file": "apgi-lean specification/hypotheses.json",
+        "sha256": "963912bb8bb9936ec1ff5d2b5603d25f448a3e49c8ff563b33b35d7ce4677e9d",
+        "role": "OSF Table 15 rows and errata A2-E1 … A2-E53"
+      }
+    ],
+    "v1_2_build": "Built from the deposited 1.1.0 file by build_v12.py; every changed field keeps its 1.1.0 text under v1_1_text and names its Amendment 2 basis under amended_by."
   },
   "reproducibility": {
     "seed_formula": "condition_index * 1000 + replicate_index",
@@ -455,7 +630,10 @@
   "methods_source_sections": [
     {
       "heading": "Outliers and influence",
-      "text": "4.3.2 Outlier and influential-observation policy\n\nAll rules below are fixed pre-collection and apply to every protocol unless a protocol body specifies otherwise; no post-hoc outlier rule may be introduced. (a) Trial level. Scalp-EEG trials exceeding the 150 µV peak-to-peak criterion (§4.2.1) are rejected; iEEG trials follow the interictal-discharge and |z| > 6 rule of §Protocol 6; behavioral trials in speeded detection tasks with RT < 150 ms or > 3 s are rejected as anticipations or lapses (Protocol 2 IGT and Protocol 7 bedside tasks use the rules in their protocol bodies). No further trial-level trimming is permitted. (b) Participant level. A participant is excluded only for a pre-registered admissibility failure (> 30% trial rejection, Data-Admissibility Gate; failed manipulation check; protocol violation). Statistical outlyingness is never itself an exclusion ground. (c) Observation level in models. Continuous predictors and outcomes are winsorized at ±3 SD within participant before entry into any confirmatory model; the untrimmed analysis is reported alongside as a mandatory sensitivity analysis, and a discrepancy in the confirmatory decision between the two is reported as an instability flag. (d) Influence. For every confirmatory regression or mixed model, Cook's distance is computed and observations with D > 4/n are reported; the model is refit without them as a sensitivity analysis. The trimmed refit is never the confirmatory result. (e) Model diagnostics and fallback. Gaussian models use the registered residual diagnostics; binary/ordinal generalized models use distribution-appropriate simulation or predictive diagnostics, not a Shapiro–Wilk residual gate. Appendix C must identify the exact estimator, tuning constants, inferential test and Bayesian evidence computation for each permitted fallback before lock. A fallback not so specified is a sensitivity analysis and cannot replace the primary confirmatory estimator."
+      "text": "4.3.2 Outlier and influential-observation policy\n\nAll rules below are fixed pre-collection and apply to every protocol unless a protocol body specifies otherwise; no post-hoc outlier rule may be introduced. (a) Trial level. Scalp-EEG trials are rejected only by the pre-processing rules of §4.2.1 (the 150 µV peak-to-peak criterion, muscle-artifact detection and, where HEP is analysed, the HEP-specific artifact control); iEEG trials follow the interictal-discharge and |z| > 6 rule of §Protocol 6; behavioral trials in speeded detection tasks with RT < 150 ms or > 3 s are rejected as anticipations or lapses (Protocol 2 IGT and Protocol 7 bedside tasks use the rules in their protocol bodies). No further trial-level trimming is permitted. (b) Participant level. A participant is excluded only for a pre-registered admissibility failure (> 30% trial rejection, Data-Admissibility Gate; failed manipulation check; protocol violation). Statistical outlyingness is never itself an exclusion ground. (c) Observation level in models. Continuous predictors and outcomes are winsorized at ±3 SD within participant before entry into any confirmatory model; the untrimmed analysis is reported alongside as a mandatory sensitivity analysis, and a discrepancy in the confirmatory decision between the two is reported as an instability flag. (d) Influence. For every confirmatory regression or mixed model, Cook's distance is computed and observations with D > 4/n are reported; the model is refit without them as a sensitivity analysis. The trimmed refit is never the confirmatory result. (e) Model diagnostics and fallback. Gaussian models use the registered residual diagnostics; binary/ordinal generalized models use distribution-appropriate simulation or predictive diagnostics, not a Shapiro–Wilk residual gate. Appendix C must identify the exact estimator, tuning constants, inferential test and Bayesian evidence computation for each permitted fallback before lock. A fallback not so specified is a sensitivity analysis and cannot replace the primary confirmatory estimator.",
+      "amended_by": [
+        "A2-E5"
+      ]
     },
     {
       "heading": "Bayesian prior sensitivity",
@@ -467,9 +645,18 @@
     }
   ],
   "readiness": {
-    "status": "specification_updated_lock_requirements_pending",
+    "status": "specification_updated_amendment_2_filing_pending",
     "empirical_validation_performed": false,
     "registration_verified": false,
-    "note": "JSON validation checks file structure, not scientific validity, regulatory approval or analysis-lock completion."
+    "note": "JSON validation checks file structure, not scientific validity, regulatory approval or analysis-lock completion. registration_verified becomes true when the Amendment 2 filing and DOI are recorded (set_amendment_doi.py)."
+  },
+  "simulation_operating_point": {
+    "declared": "OP-V12",
+    "gamma_sig": 7.5,
+    "theta_0_AU": 0.62,
+    "r_max_s_minus_1": 10,
+    "r_max_status": "design value until fitted to data",
+    "rule": "Simulations reported as model predictions state their operating point: OP-V12 or a stated one (A2.7; Amendment 2 disclosure). Each report gives γ_sig·θ₀, σ(−γ_sig·θ₀) and the stimulus-free event rate.",
+    "threshold_form": "Agent threshold adaptation uses the registered §1.5 form; a run of the v1.2 core states which form it uses (A2-E52)."
   }
 }

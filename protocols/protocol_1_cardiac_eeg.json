@@ -1,18 +1,18 @@
 {
   "$schema": "schemas/protocol.schema.json",
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "protocol_id": "APGI-P01",
   "registry_ep": "EP-1",
   "registry_protocol_label": "Protocol 1 — Cardiac-EEG",
   "title": "EEG Study of Interoceptive Precision Gating",
   "paper": "APGI Paper 1",
   "osf_url": "https://osf.io/t5hcq",
-  "version": "1.1.0",
-  "last_updated": "2026-10-16",
-  "specification_date": "2026-10-16",
+  "version": "1.2.0",
+  "last_updated": "2026-12-03",
+  "specification_date": "2026-12-03",
   "study_status": "pre_collection",
-  "description": "Within-participant attention-by-cardiac-phase detection study, with continuous interoceptive-accuracy moderation, HEP–P3b coupling and a separately specified Weibull psychometric-steepness test.",
-  "prediction_cluster": "Pred 1.A–F",
+  "description": "Within-participant attention-by-cardiac-phase detection study, with continuous interoceptive-accuracy moderation, HEP–P3b coupling and a separately specified Weibull psychometric-steepness test. Amendment 2 adds Pred 1.G, a no-report neural bifurcation test (Severity A), and moves Pred 1.E to Severity B.",
+  "prediction_cluster": "Pred 1.A–G",
   "sub_predictions": [
     {
       "id": "Pred 1.A",
@@ -31,6 +31,13 @@
           "exteroceptive",
           "dual_task"
         ]
+      },
+      "severity": {
+        "tier": "A",
+        "label": null,
+        "table15_cell": "A",
+        "source": "OSF Table 15, row Pred 1.A–1.B (p. 53)",
+        "amended_by": null
       }
     },
     {
@@ -38,14 +45,28 @@
       "status": "confirmatory",
       "claim": "Cardiac-phase-locked detection advantage at diastole",
       "confirming_evidence": "Diastole vs. systole hit-rate advantage ≥ 5% (interaction p < 0.0125); d′ higher at diastole.",
-      "falsifying_evidence": "Positive evidence for a negligible cardiac-phase effect under the registered interval/null-support rule, or evidence against the direct condition-specificity contrast. Nonsignificance alone is indeterminate.",
+      "falsifying_evidence": "Positive evidence of uniform detection rates across cardiac phases (the registered interaction meets Scenario E, §3.5.2: p ≥ α and BF₀₁ ≥ 6; a nonsignificant interaction alone is indeterminate); or an equivalent diastole–systole advantage in the exteroceptive focus condition, which would eliminate interoceptive specificity (registered body text).",
       "indeterminate_rule": "Failure to confirm alone is not evidence of falsification. Apply the registered interval/evidence rule and admissibility gate.",
-      "source": "OSF Table 19, supplemented by detailed protocol decision rules below.",
+      "source": "OSF Table 19, supplemented by detailed protocol decision rules below. Amended by OSF Amendment 2 (A2-E9, A2-E10); the registered text is kept under v1_1_text.",
       "confirming_thresholds": {
         "alpha": 0.0125,
         "hit_rate_advantage_percentage_points_minimum": 5,
         "interaction": "CardiacPhase x Condition"
-      }
+      },
+      "severity": {
+        "tier": "A",
+        "label": null,
+        "table15_cell": "A",
+        "source": "OSF Table 15, row Pred 1.A–1.B (p. 53)",
+        "amended_by": null
+      },
+      "v1_1_text": {
+        "falsifying_evidence": "Positive evidence for a negligible cardiac-phase effect under the registered interval/null-support rule, or evidence against the direct condition-specificity contrast. Nonsignificance alone is indeterminate."
+      },
+      "amended_by": [
+        "A2-E9",
+        "A2-E10"
+      ]
     },
     {
       "id": "Pred 1.C",
@@ -59,7 +80,14 @@
         "alpha": 0.0125,
         "continuous_ia_interaction_beta_std_minimum": 0.3
       },
-      "analysis": "Continuous IA_z x condition; tertile ANOVA descriptive only."
+      "analysis": "Continuous IA_z x condition; tertile ANOVA descriptive only.",
+      "severity": {
+        "tier": "B",
+        "label": null,
+        "table15_cell": "B",
+        "source": "OSF Table 15, row Pred 1.C (p. 53)",
+        "amended_by": null
+      }
     },
     {
       "id": "Pred 1.D",
@@ -78,6 +106,13 @@
           "session state",
           "mandatory HEP artifact controls"
         ]
+      },
+      "severity": {
+        "tier": "A",
+        "label": null,
+        "table15_cell": "A",
+        "source": "OSF Table 15, row Pred 1.D (p. 53)",
+        "amended_by": null
       }
     },
     {
@@ -108,21 +143,107 @@
         "constraint": "g+lambda<1",
         "likelihood": "hierarchical beta-binomial",
         "comparison": "Maximum-likelihood fits on identical eligible choices and observation likelihood; no RT-derived parameter substitution."
-      }
+      },
+      "severity": {
+        "tier": "B",
+        "label": null,
+        "table15_cell": "A",
+        "source": "OSF Table 15, row Pred 1.E (p. 54)",
+        "amended_by": "A2.3 (Pred 1.E and H3 move from Severity A to Severity B)"
+      },
+      "severity_change": "Severity A → B (A2.3); estimand and decision rule unchanged."
     },
     {
       "id": "Pred 1.F",
       "status": "secondary",
       "claim": "Trait-level: interoceptive accuracy (heartbeat-discrimination d′, continuous) moderates detection sensitivity d′ in the interoceptive condition",
       "confirming_evidence": "IA_z × Condition standardized slope β_std ≥ 0.36 (α = 0.05), interoceptive-specific",
-      "falsifying_evidence": "β_std < 0.10 with BF₀₁ ≥ 6, or equivalent exteroceptive effect",
+      "falsifying_evidence": "The 95% interval on the IA_z × Condition standardized slope β_std lies wholly inside [−0.10, +0.10] with BF₀₁ ≥ 6, or an equivalent exteroceptive effect. Adjudicated on the pooled samples (Protocol 1 plus the registered replication): at the registered Protocol 1 sample the 95% interval spans about ±0.25, and an interval wholly inside [−0.10, +0.10] at β_std = 0 needs about N = 385. A null result that does not meet it, in one sample or in the pool, is indeterminate, never disconfirming.",
       "indeterminate_rule": "Failure to confirm alone is not evidence of falsification. Apply the registered interval/evidence rule and admissibility gate.",
-      "source": "OSF Table 19, supplemented by detailed protocol decision rules below.",
+      "source": "OSF Table 19, supplemented by detailed protocol decision rules below. Amended by OSF Amendment 2 (A2.1); the registered text is kept under v1_1_text.",
       "confirming_thresholds": {
         "alpha": 0.05,
         "continuous_ia_interaction_beta_std_minimum": 0.36
       },
-      "analysis": "d_prime ~ IA_z * Condition + (1 + Condition | Participant); tertiles descriptive only."
+      "analysis": "d_prime ~ IA_z * Condition + (1 + Condition | Participant); tertiles descriptive only.",
+      "severity": {
+        "tier": "B",
+        "label": null,
+        "table15_cell": "B",
+        "source": "OSF Table 15, row Pred 1.F (p. 54)",
+        "amended_by": null
+      },
+      "v1_1_text": {
+        "falsifying_evidence": "β_std < 0.10 with BF₀₁ ≥ 6, or equivalent exteroceptive effect"
+      },
+      "amended_by": [
+        "A2.1"
+      ],
+      "estimand": "IA_z × Condition standardized interaction slope β_std of d′ ~ IA_z × Condition + (1 + Condition | Participant) (A2.1). Table 12's ±√0.02 criterion adjudicates H4's covariate-adjusted association on the two pooled samples, not Pred 1.F.",
+      "falsifying_thresholds": {
+        "beta_std_interval": [
+          -0.1,
+          0.1
+        ],
+        "ci_level": 0.95,
+        "bf01_minimum": 6,
+        "adjudication_sample": "pooled (Protocol 1 plus registered replication)",
+        "approximate_n_required": 385
+      }
+    },
+    {
+      "id": "Pred 1.G",
+      "status": "confirmatory",
+      "claim": "Bimodality of late sustained activity around threshold, with no task (Sergent et al., 2021): on task-irrelevant visual targets at each participant's c₅₀, the per-trial late-window output of a seen-versus-unseen decoder is bimodal. Severity-A neural steepness test (new code; A2.3).",
+      "confirming_evidence": "Group: the lower bound of the 95% Clopper–Pearson interval on the share of bimodal participants exceeds 0.5, and the catch and suprathreshold trials are unimodal. Per participant (Pred 6.A's registered two-sided rule on the c₅₀ trials): bimodal when dip p < 0.05 and ΔBIC > 10 (two versus one Gaussian component).",
+      "falsifying_evidence": "The share of unimodal participants has a 95% Clopper–Pearson lower bound above 0.5. Per participant: unimodal when dip p > 0.20 and ΔBIC < 2.",
+      "indeterminate_rule": "Per participant, outcomes between the bimodal and unimodal rules are indeterminate; at group level every outcome other than confirmation or falsification is indeterminate.",
+      "source": "Amendment 2 A2.3 (new code; not in OSF Table 19 or Table 15 of the base registration).",
+      "amended_by": [
+        "A2.3",
+        "R10"
+      ],
+      "confirming_thresholds": {
+        "per_participant_bimodal": {
+          "dip_alpha": 0.05,
+          "delta_bic_strict_minimum": 10
+        },
+        "group_share_bimodal_ci_lower_strict_minimum": 0.5,
+        "group_ci": "95% Clopper–Pearson",
+        "controls_unimodal_required": [
+          "catch",
+          "suprathreshold"
+        ]
+      },
+      "falsifying_thresholds": {
+        "per_participant_unimodal": {
+          "dip_p_strict_minimum": 0.2,
+          "delta_bic_strict_maximum": 2
+        },
+        "group_share_unimodal_ci_lower_strict_minimum": 0.5
+      },
+      "measurement": {
+        "place_and_sample": "Protocol 1, the same participants as Pred 1.E (62 target, 48 minimum), in a no-report block run before the report blocks.",
+        "recording_and_stimuli": "scalp EEG; visual targets at each participant's c₅₀ from the Pred 1.E staircase, task-irrelevant (attention on a concurrent central task, no target report), with catch trials and one suprathreshold contrast as controls. Sergent et al. (2021) found the bifurcation for auditory stimuli, so a visual no-report bifurcation is a prediction here, not a replication.",
+        "statistic": "per trial, the late-window output of a seen-versus-unseen decoder trained on the Protocol 1 report blocks and applied to the no-report block. Window 250–500 ms after target onset (onset from Sergent et al., 2021).",
+        "late_window_ms": [
+          250,
+          500
+        ],
+        "window_note": "Window 250–500 ms after target onset; onset from Sergent et al. (2021) (A2.3).",
+        "trials_per_participant": null,
+        "trials_rule": "fixed before the analysis lock by simulating the rule at the planned count under a bimodal and a graded generative model (power ≥ 0.80, false-positive rate ≤ 0.05)."
+      },
+      "relation_to_pred_6a": "different data (scalp EEG, no report) from Pred 6.A (iEEG high gamma, Protocol 6). The Table 17 ignition row takes its grade and falsifier from Pred 1.G; Pred 6.A–6.C stay convergent at Severity B, so the signature is graded once (A2-E37).",
+      "multiplicity": "Outside the Pred 1.A–1.D Bonferroni family; the per-participant dip α = 0.05 is part of the classification rule and the group decision uses the Clopper–Pearson rule (A2.3).",
+      "timing": "A2.3 must precede Protocol 1 data collection, because the no-report block is recorded in Protocol 1.",
+      "severity": {
+        "tier": "A",
+        "label": null,
+        "table15_cell": null,
+        "source": "Amendment 2 A2.3 (new code; Severity A neural steepness test)",
+        "amended_by": "A2.3"
+      }
     }
   ],
   "participants": {
@@ -167,7 +288,17 @@
       0.95,
       1.05,
       1.15
-    ]
+    ],
+    "no_report_block": {
+      "position": "Run before the report blocks (A2.3)",
+      "targets": "Task-irrelevant visual targets at the participant's c₅₀ from the Pred 1.E staircase; attention on a concurrent central task; no target report",
+      "controls": [
+        "catch trials",
+        "one suprathreshold contrast"
+      ],
+      "trials": null,
+      "trials_status": "Fixed before the analysis lock by simulation (power ≥ 0.80, false-positive rate ≤ 0.05)"
+    }
   },
   "blocks": {
     "practice_trials": 50,
@@ -188,12 +319,13 @@
     "usable_signal_minimum_per_level": 40,
     "usable_catch_minimum": 80,
     "session_quest_topup_trials": null,
-    "count_status": "Source also states 50 QUEST trials and 610 total per main session; unresolved. Main 480 and separate 80 mini-block counts are unambiguous.",
+    "count_status": "Source also states 50 QUEST trials and 610 total per main session; unresolved. Main 480 and separate 80 mini-block counts are unambiguous. The Pred 1.G no-report block adds trials whose count and session placement are fixed before the analysis lock (A2.3).",
     "session_quest_topup_candidates": [
       30,
       50
     ],
-    "usable_trial_minima_status": "Proposed in source; prospective lock required before acquisition."
+    "usable_trial_minima_status": "Proposed in source; prospective lock required before acquisition.",
+    "no_report_block_trials": null
   },
   "dependent_variables": [
     "P3b mean amplitude at Pz/P3/P4, 250–500 ms",
@@ -202,10 +334,11 @@
     "Detection d-prime and criterion c separately",
     "Continuous heartbeat-discrimination d-prime (IA_z)",
     "Population Weibull shape alpha_psy and 95% HDI",
-    "VAN 150–250 ms, secondary"
+    "VAN 150–250 ms, secondary",
+    "Per-trial late-window (250–500 ms) seen-versus-unseen decoder output in the no-report block; per-participant bimodality class (Pred 1.G)"
   ],
-  "primary_hypothesis": "Pred 1.A–1.D jointly test state P3b ordering, interoceptive-specific cardiac-phase detection advantage, continuous IA moderation and HEP–P3b coupling beyond arousal.",
-  "primary_analysis": "Mixed-effects attention/phase analyses with continuous IA_z moderator; alpha=0.0125 for 1.A–1.D. Partial within-participant HEP–P3b correlation pooled with locked Fisher-z weights. Include time of day, hours since waking and session-onset RMSSD in all models. Pred 1.E uses hierarchical beta-binomial Weibull estimation and choice-only matched-likelihood AIC comparison; Pred 1.F continuous IA_z x Condition on d-prime is secondary at alpha=0.05.",
+  "primary_hypothesis": "Pred 1.A–1.D jointly test state P3b ordering, interoceptive-specific cardiac-phase detection advantage, continuous IA moderation and HEP–P3b coupling beyond arousal. Pred 1.G is the Severity-A no-report steepness test.",
+  "primary_analysis": "Mixed-effects attention/phase analyses with continuous IA_z moderator; alpha=0.0125 for 1.A–1.D. Partial within-participant HEP–P3b correlation pooled with locked Fisher-z weights. Include time of day, hours since waking and session-onset RMSSD in all models. Pred 1.E uses hierarchical beta-binomial Weibull estimation and choice-only matched-likelihood AIC comparison; Pred 1.F continuous IA_z x Condition on d-prime is secondary at alpha=0.05. Pred 1.G (A2.3): decoder trained on the report blocks and applied to the no-report block; per-participant dip test and 1-vs-2 component Gaussian mixture ΔBIC on c₅₀ trials; group 95% Clopper–Pearson majority rule; catch and suprathreshold trials must be unimodal.",
   "power_analysis": {
     "design_type": "sequential",
     "effect_size_d": 0.45,
@@ -221,6 +354,12 @@
       "alpha": 0.05,
       "power": 0.8,
       "n": 62
+    },
+    "pred_1g": {
+      "n_target": 62,
+      "n_minimum": 48,
+      "trials_per_participant": null,
+      "status": "Trials fixed by simulation before the analysis lock (power ≥ 0.80, false-positive rate ≤ 0.05); A2.3"
     }
   },
   "pre_registration": {
@@ -229,11 +368,36 @@
     "base_registration_url": "https://osf.io/yk29g",
     "base_registration_date": "2026-08-24",
     "amendment": {
-      "number": 1,
-      "document_stated_date": "2026-10-16",
-      "identifier": null,
-      "verification_status": "Not independently verified; source date is after export date."
-    }
+      "number": 2,
+      "document_stated_date": "2026-11-30",
+      "planned_filing_date": "2026-12-04",
+      "filing_status": "pending",
+      "identifier": "https://osf.io/yk29g",
+      "doi": null,
+      "filing_document": "APGI-OSF-Amendment-2.docx (filing version, prepared 2026-11-30, finalized 2026-12-03)",
+      "filing_document_sha256": "914951d639b42498346891a03ef63f3b86a1d2415d9bd98d165a5063d0c60983",
+      "verification_status": "Not yet filed. Amendment 2 is to be filed on OSF (osf.io/yk29g) on 2026-12-04 (moved by the author from 2026-12-01); its DOI is recorded on filing (blocker B-14). Until filing, the registered Amendment 1 wording governs every changed rule in this file."
+    },
+    "amendment_history": [
+      {
+        "number": 1,
+        "document_stated_date": "2026-10-22",
+        "identifier": "https://osf.io/yk29g",
+        "doi": null,
+        "filing_status": "filed",
+        "verification_status": "Verified against the osf.io/yk29g update history on 2026-10-22."
+      },
+      {
+        "number": 2,
+        "document_stated_date": "2026-11-30",
+        "planned_filing_date": "2026-12-04",
+        "filing_status": "pending",
+        "identifier": "https://osf.io/yk29g",
+        "doi": null,
+        "verification_status": "Not yet filed. Amendment 2 is to be filed on OSF (osf.io/yk29g) on 2026-12-04 (moved by the author from 2026-12-01); its DOI is recorded on filing (blocker B-14). Until filing, the registered Amendment 1 wording governs every changed rule in this file."
+      }
+    ],
+    "governing_rule": "Not yet filed. Amendment 2 is to be filed on OSF (osf.io/yk29g) on 2026-12-04 (moved by the author from 2026-12-01); its DOI is recorded on filing (blocker B-14). Until filing, the registered Amendment 1 wording governs every changed rule in this file."
   },
   "apgi_parameters": {
     "model": "Reduced empirical specification: seven core quantities plus somatic modulation; not eight freely fitted parameters in every dataset.",
@@ -280,23 +444,76 @@
         0.3,
         0.7
       ],
-      "role": "somatic modulation gain; not independently identifiable from Pi_i using behavior alone"
+      "role": "somatic modulation gain; not independently identifiable from Pi_i using behavior alone",
+      "typical_range_source": "OSF Table 23: 'typically 0.3–0.7 in healthy adults' (descriptive; no decision rule uses it)",
+      "ssot_v1_2_range": [
+        0.1,
+        1.2
+      ],
+      "ssot_v1_2_waking_band": [
+        0.3,
+        0.8
+      ],
+      "conflict_note": "F65, acknowledged difference (author decision 2026-12-03; apgi-lean KC-BETA-SM-RANGE): the registered range [0.3, 0.7] lies inside the SSOT v1.2 range [0.1, 1.2] and its waking band [0.3, 0.8], so registered fits stay admissible. No decision rule uses β_SM; a fit at the 0.7 bound is reported as a boundary estimate."
     },
     "kappa": {
       "value": null,
       "unit": "ATP/bit",
       "status": "uncalibrated",
-      "role": "energy-information bridge only; never ignition steepness"
+      "role": "energy-information bridge only; never ignition steepness",
+      "band_note": "A2-E30–E34: the registered [10, 10⁴] ATP/bit consistency band applies to κ_syn (synaptic estimator level, declared before calibration), not to κ; κ itself has no adopted value (SSOT v1.2 sensitivity span 3 × 10³ – 10⁹ ATP/bit)."
     },
     "gain_interpretation": "Pi_i in the reduced confirmatory model is salience-weighted gain; HEP is a candidate indicator, not a direct inverse-variance measurement.",
-    "accumulation": "S_next=(1-a_S)*S+a_S*u; a_S=1-exp(-dt/tau_S); u uses calibration-fixed relative gains and excess magnitudes abs(z)-sqrt(2/pi).",
-    "threshold": "dtheta/dt=-(theta-theta_0)/tau_theta+c_theta*C-Delta_info*V_info+gamma_NE*NE",
+    "accumulation": "S_next=(1-a_S)*S+a_S*S_inst; a_S=1-exp(-dt/tau_S); S_inst uses calibration-fixed relative gains and excess magnitudes abs(z)-sqrt(2/pi).",
+    "threshold": "dtheta/dt=-(theta-theta_0)/tau_theta+c_theta*C-Delta_info*V_info+gamma_NE_theta*NE",
     "somatic_modulation": "Pi_i_eff=Pi_i_baseline*exp(beta_SM*M_hat)",
     "precision_adaptation": "dPi_i/dt=eta*(abs(epsilon_i)-Pi_i)+rho*(Pi_i_opt-Pi_i)",
     "ignition": "p_k=1-exp(-r_max*sigmoid(gamma_sig*(S-theta))*dt); single trial-window sigmoid sampling is a distinct convention, never interchanged within a protocol.",
     "time_step": "dt=0.01 s reduced reference; dt<=min(tau_S,tau_theta,tau_Pi)/10; active reservoir additionally requires dt<=tau_res/10.",
     "parameter_manifest_status": "Required before confirmatory fitting; no unspecified coefficient is assigned a legacy default.",
-    "source": "OSF §§1.5–1.5.1; Mathematical Specification; Notation Appendix"
+    "source": "OSF §§1.5–1.5.1; Mathematical Specification; Notation Appendix; SSOT v1.2 §§7–9, §17 (draft 6f95fc8e); Amendment 2 A2.5, A2-E30–E35, A2-E41, A2-E52, A2-E53",
+    "accumulation_ssot_v1_2": "EQ-LEAK-1 with EQ-DRIVE-1 and EQ-EXCESS-1 (m0 = sqrt(2/pi)); identical form.",
+    "drive_symbol_mapping": "A2-E41: the registration writes this drive u(t) (OSF Table 1, Πⁱ row: \"(input to S; §1.5): the instantaneous precision-weighted excess drive with relative gains, written S_inst(t) in SSOT v1.2 (EQ-DRIVE-1); SSOT v1.2 uses u(t) for the urgency read-out of the effective threshold (EQ-URG-1, an extension that is 0 by default), which this registration does not use\").",
+    "precision_adaptation_mapping": "A2-E35. Note. The reduced precision equation of rows η_Π and ρ_Π is a named single-level variant of SSOT EQ-PREC-ODE-1 with an allostatic restoring target, registered as written. With the cross-level couplings off (C_down = C_up = 0), α_Π = η_Π and 1/τ_Π = η_Π + ρ_Π it reads dΠⁱ/dt = −Πⁱ/τ_Π + α_Π·|εⁱ| + ρ_Π·Πⁱ_opt, which equals EQ-PREC-ODE-1 exactly when ρ_Π·Πⁱ_opt = 0. For η_Π + ρ_Π > 0 the rate is strictly decreasing in Πⁱ, and its one equilibrium Πⁱ* = (η_Π·|εⁱ| + ρ_Π·Πⁱ_opt)/(η_Π + ρ_Π) lies between |εⁱ| and Πⁱ_opt. Πⁱ_opt keeps its Table 23 meaning (positive real) and is not set to 0; η_Π and ρ_Π carry s⁻¹ (§1.5).",
+    "threshold_form_used": "registered (OSF §1.5, p. 5)",
+    "threshold_ssot_v1_2": "dθ/dt = −(θ − θ₀)/τ_θ + η_θ[C(t) − V(t)] + δ_reset·Σₖ δ_D(t − tₖ) + ξ_θ(t) (EQ-ALLO-C1); θ_eff = θ·(1 + γ_NE·g_NE) as a read-out only (EQ-NE-1, EQ-THEFF-1).",
+    "threshold_mapping": "A2-E52. Note (no equation changes). The threshold equation of §1.5 is registered as written and is the form every protocol fits. Its relation to SSOT v1.2 EQ-ALLO-C1, dθ/dt = −(θ − θ₀)/τ_θ + η_θ[C(t) − V(t)] + δ_reset·Σₖ δ_D(t − tₖ) + ξ_θ(t), with C(t) = c₁·S(t) + c₂·B(t−1) (EQ-COST-1) and V(t) = v₁·|zᵉ| + v₂·|zⁱ_eff| (EQ-VAL-1), is: (a) Cost. Cₜ is the metabolic cost of the just-completed ignition, so c_θ·Cₜ is the per-event increment that v1.2 writes as η_θ·c₂·B(t−1) and δ_reset·B(t); these are one increment one step apart and are not separately identifiable (A2.5, RD-C2-RESET). The registered form has no S-dependent cost term (c₁ = 0). (b) Value. Δ_info·V_info,t corresponds to η_θ·V(t); V_info,t is the expected Bayesian surprise, and V(t) is its v1.2 first-order proxy. (c) Noradrenaline. γ_NE^θ·NE(t) is an additive rate on θ; v1.2 applies noradrenaline to the effective-threshold read-out, θ_eff = θ·(1 + γ_NE·g_NE) with |γ_NE|·g_NE ≤ 0.5 (EQ-NE-1, EQ-THEFF-1). The two forms are not equal. For NE constant over many τ_θ they give the same stationary threshold shift when τ_θ·γ_NE^θ·NE = θ*·γ_NE·g_NE, where θ* is the stationary threshold. Protocol analyses use the registered form; a model prediction simulated with the v1.2 core states which form it uses.",
+    "threshold_mapping_proof": "Every claim of A2-E52 is proved in Lean (apgi-lean Apgi/Coverage.lean, section A2-E52; claim CL-47, axioms propext, Classical.choice, Quot.sound only). (a) cost: allostatic_two_step_event, reset_cost_two_step, reset_cost_two_step_eq, osf_cost_matches_v12_iff (c_θ = e^{−dt/τ_θ}·δ_reset + η_θ·c₂); (b) value and the between-event rate: osfThetaRate_eq_allo, osfPath_hasDerivAt; (c) noradrenaline: osfThetaRate_eq_zero_iff, alloPath_tendsto, osf_ne_stationary_shift, osf_ne_stationary_agree_iff, osf_ne_transient_gap, osf_ne_transient_ne. The statistical non-identifiability of c₂ and δ_reset (RD-C2-RESET) is a recovery result, not a Lean claim.",
+    "somatic_modulation_relation": "A2-E53. Note (no equation changes). The somatic-marker form Πⁱ_eff = Πⁱ_baseline·exp(β_SM·M̂(c,a)) is registered as written and is the form protocol analyses fit. SSOT v1.2 EQ-PREC-SM-1 writes Πⁱ_eff = clamp[Π_min, Π_max](g_NE·Πⁱ_baseline·exp(β_SM·M̂(c,a))). The two are equal when g_NE = 1 and the product lies inside the clamp band. Otherwise the registered Πⁱ_baseline stands for the v1.2 product g_NE·Πⁱ_baseline; the two factors are identified only as that product. The route g_NE → Πⁱ_eff that A2.2 names is this product: under the registered form, an atomoxetine effect on Πⁱ_eff is a change in that product and is not attributed to g_NE alone. A model prediction simulated with the v1.2 core states which form it uses.",
+    "somatic_mapping_proof": "Proved in Lean (apgi-lean Apgi/Coverage.lean, section A2-E53; axioms propext, Classical.choice, Quot.sound only): precEff_one_eq_osfSomatic, precEff_eq_osfSomatic_product, precClamp_eq_self, a2e53_agree_inside_clamp, a2e53_product_inside_clamp; the product identification is gain_product_not_injective.",
+    "ignition_ssot_v1_2": "EQ-IGN-2 with EQ-HAZARD-1; identical dt-invariant hazard (θ = θ_eff when all modulators are off).",
+    "simulation_operating_point": {
+      "id": "OP-V12",
+      "gamma_sig": 7.5,
+      "gamma_sig_unit": "AU^-1",
+      "theta_0": 0.62,
+      "theta_0_unit": "AU",
+      "r_max": 10,
+      "r_max_unit": "s^-1",
+      "r_max_status": "design value until fitted to data",
+      "gamma_sig_times_theta_0": 4.65,
+      "propensity_floor": 0.0095,
+      "stimulus_free_hazard_s_minus_1": 0.095,
+      "scope": "Disclosure in Amendment 2 (not an amendment): simulations reported as model predictions run at OP-V12 or at a stated operating point. The canonical default θ₀ = 0.35 AU is unchanged; no estimand or decision rule changes."
+    },
+    "parameter_recovery_gate": {
+      "rule": "A2.5: a decisive model comparison runs only if synthetic recovery reaches a median range-scaled error below 20% across the intended parameter range. A failed gate means the comparison is not run; it is never a falsifier. The registered HIGH-tier target r > 0.85 stays.",
+      "median_range_scaled_error_strict_maximum": 0.2,
+      "dispositions": "Fixed from external measurement, constrained by a stated informative prior, or redesignated as requiring auxiliary measurement; never retained as freely fitted.",
+      "requires_auxiliary_measurement": [
+        "τ_θ (RD-TAU-THETA)",
+        "η_θ·c₁ (RD-K-C1)",
+        "η_θ·c₂ (RD-K-C2)",
+        "η_θ·v₂ (RD-K-V2)",
+        "c₂ / δ_reset pair (RD-C2-RESET)"
+      ],
+      "reporting_rule": "η_θ is never reported alone; only k_V = η_θ·v₁, which passes the gate, may be interpreted.",
+      "limit": "Behavior-level recovery (fits to reports) has not been run; it is required before any behavioral fit is reported (SSOT v1.2 §17)."
+    },
+    "symbol_notes": "reduced_quantities 'eta' and 'rho' are η_Π and ρ_Π of the precision equation (s⁻¹); ρ_Π is not the spectral radius. 'theta_0' is on the excess-surprise scale (SSOT v1.2 EQ-EXCESS-1).",
+    "v1_1_text": {
+      "accumulation": "S_next=(1-a_S)*S+a_S*u; a_S=1-exp(-dt/tau_S); u uses calibration-fixed relative gains and excess magnitudes abs(z)-sqrt(2/pi)."
+    }
   },
   "ethics": {
     "committee": "IRB / Ethics Committee",
@@ -308,7 +525,7 @@
     "enrollment_authorized": false
   },
   "quality_and_decision_rules": {
-    "data_admissibility": "Apply registered quality gates before inference. Inadmissible data are exploratory, receive no Scenario A–F, and carry no framework vote.",
+    "data_admissibility": "Apply registered quality gates before inference. Inadmissible data are exploratory, receive no Scenario A–F, and carry no framework vote. Note. The Data-Admissibility Gate (> 30% rejected trials; §4.2.1) applies to every participant of an EEG-dependent protocol (Protocols 0, 1, 4, 5, 6 and 7), whether or not the protocol's Exclusion criteria cell names it; the cells list the protocol-specific criteria. (A2-E8)",
     "scenarios": {
       "A": "Scenario A — Confirmed. p < α and BF₁₀ ≥ 100. Both streams converge on H₁. Counted toward framework-level BY-FDR confirmation and toward the joint Bayesian meta-analysis. No additional replication is required before the claim is filed.",
       "B": "Scenario B — Tentative confirmation. p < α and 3 ≤ BF₁₀ < 100. The frequentist threshold is met but Bayesian evidence is moderate rather than strong; reported as \"frequentist-significant, Bayesian moderate.\" One pre-registered independent replication is required before the result is elevated to confirmatory status, and that replication is registered before the primary result is published.",
@@ -320,7 +537,8 @@
     "exceptions": [
       "Pred 1.E interval/model comparison",
       "Pred 5.E interval equivalence",
-      "Pred 7.A cross-validated incremental prediction"
+      "Pred 7.A cross-validated incremental prediction",
+      "Pred 1.G per-participant mixture classification with group Clopper–Pearson majority rule"
     ],
     "framework_family": [
       1,
@@ -332,13 +550,18 @@
     "framework_by_fdr_q": 0.05,
     "framework_confirmation": "At least 4/5 primary protocols, combined hierarchical BF10>=100, and at most one Scenario E protocol. Protocol 0 is a gate; 2 contributes F2; 6 is CE.",
     "protocol_alpha_specification": "Protocol 1 (Cardiac-EEG): Protocol 1 targets N = 62 with the stated admissible floor. The current Pred 1.A–1.D primary family and its correction govern unless a prospective amendment specifies a revised primary hypothesis, secondary family, correction, sample-size rationale and effect on the five-protocol framework family before outcome access. No undefined across-Protocols-1–7 BH family is introduced by enrollment shortfall.",
-    "decision_precedence": "Prediction-specific estimands, interval/evidence rules and admissibility gates govern over abbreviated source summaries. The A–F matrix applies only where both frequentist and Bayesian hypotheses are explicitly defined; do not invent a point-null Bayes factor. Nonsignificance or a point estimate alone does not establish equivalence or falsification; specificity requires a direct contrast. Unresolved interval bounds or multiplicity allocations require prospective analysis lock."
+    "decision_precedence": "Prediction-specific estimands, interval/evidence rules and admissibility gates govern over abbreviated source summaries. The A–F matrix applies only where both frequentist and Bayesian hypotheses are explicitly defined; do not invent a point-null Bayes factor. Nonsignificance or a point estimate alone does not establish equivalence or falsification; specificity requires a direct contrast. Unresolved interval bounds or multiplicity allocations require prospective analysis lock.",
+    "severity_rule": "A2-E39. Note. The severity of a row is the Table 15 tier of the code whose pre-registered falsifying result the row states (Table 15 governs per-code tiers; Amendment 2, A2.1). Codes cited only as confirming or convergent evidence keep their own Table 15 tier and do not set the row's grade.",
+    "table19_rule": "A2-E40. Note. Table 19 summarizes each code's criteria. Where Table 15 (Master Prediction Register) states a criterion for a code that the code's Table 19 row omits, the Table 15 criterion applies as stated: the ≥ 2-failure demotion rule of Protocol 0 (Pred 0.A–0.C), the permutation test p < 0.01 with 10,000 permutations (Pred 2.D), incremental R² > 0.02 (Pred 3.A), the contrast null p > 0.20 (Pred 3.C) and BF₁₀ ≥ 100 (Pred 4.A–4.C). Where both tables state a criterion for the same code they agree."
   },
   "submission_blocking_issues": [
     "Main-session QUEST top-up is 30 in Data phases but 50 in session-total paragraph (590 vs 610 including mini-blocks); resolve before acquisition lock.",
     "Usable-trial minima are explicitly labeled proposals in source; require prospective lock.",
     "Pred 1.E hierarchical priors, comparator parameterization, observation likelihood and acquisition rules require archived lock.",
-    "Final site-specific eligibility, approvals, roles, observation model and executable analysis manifest must be prospectively locked; source specification is not a completed operational study authorization."
+    "Final site-specific eligibility, approvals, roles, observation model and executable analysis manifest must be prospectively locked; source specification is not a completed operational study authorization.",
+    "Amendment 2 filing (planned 2026-12-04) and its DOI must be recorded before this file is cited as registered (B-14).",
+    "Pred 1.G trial count per participant and the session in which the no-report block runs must be fixed before the analysis lock; the 610-trial session total does not yet include it.",
+    "Pred 1.G decoder specification (classifier, training trials from the report blocks, cross-validation) must be locked before acquisition."
   ],
   "specification_sections": [
     {
@@ -357,13 +580,15 @@
       "heading": "Trial counts",
       "source_start_paragraph_line": 1722,
       "text": "A 50-trial pre-session adaptive QUEST staircase (50% detection criterion) establishes each participant's individual threshold c₅₀. The main session then presents stimuli at six fixed contrast levels concentrated about c₅₀ (0.50, 0.85, 0.95, 1.05, 1.15, 1.50 × c₅₀), ≥ 60 trials per level, plus 25% blank catch trials. The multi-level grid is required for Pred 1.E: a staircase converging on the 50% point estimates threshold, not slope, and cannot identify α_psy. Pred 1.A–1.D are analyzed on the c₅₀-adjacent levels (0.85–1.15 × c₅₀) so that the added levels do not alter the near-threshold titration those predictions depend on. Each main recording session (Phase 2; one condition per session) comprises 480 trials: the six contrast levels × 60 trials (360) plus 120 blank catch trials (25%). The four near-threshold levels used for Pred 1.A–1.D yield ≈ 240 trials (≈ 120 hits and 120 misses) per condition, sufficient for the Pred 1.D HEP–P3b analysis; all 360 signal trials per session enter the Pred 1.E fit. The 480 main-session trials are planned presentations, not usable-trial counts: at the permitted 30% rejection they yield at most 336 usable trials. The admissibility minima are ≥ 40 usable trials at each of the six signal levels and ≥ 80 usable catch trials per session. A participant or fit failing these minima is inadmissible for the affected prediction, and no trials are added after outcome inspection.",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "role": "source_context; curated structured decisions govern conflicts",
+      "v1_2_status": "Registered wording; amended by Amendment 2 A2.3 (Pred 1.G no-report block added). The structured fields of this file govern where this excerpt differs."
     },
     {
       "heading": "Data phases",
       "source_start_paragraph_line": 1726,
       "text": "Phase 1 — Calibration (session 1, ~30 min): Individual perceptual thresholds are established by the 50-trial QUEST procedure (p = 0.5) and re-estimated by a 30-trial QUEST top-up at the start of each main session; heartbeat-discrimination d′ is measured as the continuous IA moderator (tertiles for description only).\n\nPhase 2 — Main recording (sessions 2–4, counterbalanced, one condition per session, ~90 min each): EEG recorded during all three conditions; HEP and P3b analysis windows extracted from these sessions only. Phase 1 data inform participant classification but are not included in primary hypothesis tests.\n\nBecause condition is manipulated between sessions, condition is confounded with session-level state — a material threat for an HEP-based dependent variable. Three mitigations are pre-registered: (i) Latin-square counterbalancing of condition order; (ii) session-level covariates (time of day, hours since waking, resting RMSSD at session onset) entered in all models; (iii) a within-session interoceptive/exteroceptive mini-block (40 trials each) at the end of every session, providing a within-session replication of Pred 1.A that is reported alongside the between-session primary test. These 80 mini-block trials are additional to the 480 main trials and 50 QUEST trials, yielding 610 presented trials per session before any permitted additional acquisition. Mini-block results are a separately identified within-session replication and are not pooled into the primary condition data. Session duration includes all 610 trials, transitions and breaks; the schedule must report their allocated time.",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "role": "source_context; curated structured decisions govern conflicts",
+      "v1_2_status": "Registered wording; amended by Amendment 2 A2.3 (Pred 1.G no-report block added). The structured fields of this file govern where this excerpt differs."
     },
     {
       "heading": "The study measures three electrophysiological indices and one behavioral index:",
@@ -398,8 +623,11 @@
     {
       "heading": "Pred 1.B — Cardiac-phase detection advantage at diastole (within-subject; DV: hit rate / d′)",
       "source_start_paragraph_line": 1763,
-      "text": "Within the interoceptive focus condition, near-threshold detection is greater during diastole than systole, because the reduced baroreceptor afference of diastole lowers competing cardiac signal and transiently sharpens Πⁱ-gated perceptual sensitivity.\n\nExpected outcome: hit rate is at least 5 percentage points higher at diastole than at systole, with d′ reported separately, with a significant Cardiac Phase × Condition interaction (p < 0.0125, Bonferroni) confirming that the advantage is specific to interoceptive focus. Classification: Confirmatory.\n\nFalsification: uniform detection across cardiac phases (interaction p > 0.15); or an equivalent diastole–systole advantage in the exteroceptive focus condition, which would eliminate interoceptive specificity.\n\nPred 1.C — Interoceptive-accuracy moderation of the 1.A and 1.B effects (continuous IA × condition interaction; tertile ANOVA descriptive only)\n\nParticipants with higher baseline interoceptive accuracy (heartbeat discrimination) exhibit stronger Pred 1.A and Pred 1.B effects. This is operationalized as the continuous IA_z × condition interaction on P3b in the mixed-effects model (standardized slope β_std ≥ 0.30, α = 0.0125); the tertile ANOVA (expected η² ≈ 0.08–0.12) is descriptive. This interaction directly tests the APGI claim that trait Πⁱ_baseline scales the ignition threshold — it is not reducible to an HRV covariate control, which would only show that the effect is not caused by heart rate variability rather than demonstrating that trait sensitivity modulates it.\n\nExpected outcome: continuous interaction β_std ≥ 0.30 (confirmatory); tertile ANOVA descriptive. Classification: Confirmatory.\n\nFalsification: β_std < 0.10 with BF₀₁ ≥ 6; p > 0.10 with BF₀₁ < 6 is indeterminate.",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "text": "Within the interoceptive focus condition, near-threshold detection is greater during diastole than systole, because the reduced baroreceptor afference of diastole lowers competing cardiac signal and transiently sharpens Πⁱ-gated perceptual sensitivity.\n\nExpected outcome: hit rate is at least 5 percentage points higher at diastole than at systole, with d′ reported separately, with a significant Cardiac Phase × Condition interaction (p < 0.0125, Bonferroni) confirming that the advantage is specific to interoceptive focus. Classification: Confirmatory.\n\nFalsification: positive evidence of uniform detection across cardiac phases (the interaction meets Scenario E, §3.5.2: p ≥ α and BF₀₁ ≥ 6; a nonsignificant interaction alone is indeterminate); or an equivalent diastole–systole advantage in the exteroceptive focus condition, which would eliminate interoceptive specificity.\n\nPred 1.C — Interoceptive-accuracy moderation of the 1.A and 1.B effects (continuous IA × condition interaction; tertile ANOVA descriptive only)\n\nParticipants with higher baseline interoceptive accuracy (heartbeat discrimination) exhibit stronger Pred 1.A and Pred 1.B effects. This is operationalized as the continuous IA_z × condition interaction on P3b in the mixed-effects model (standardized slope β_std ≥ 0.30, α = 0.0125); the tertile ANOVA (expected η² ≈ 0.08–0.12) is descriptive. This interaction directly tests the APGI claim that trait Πⁱ_baseline scales the ignition threshold — it is not reducible to an HRV covariate control, which would only show that the effect is not caused by heart rate variability rather than demonstrating that trait sensitivity modulates it.\n\nExpected outcome: continuous interaction β_std ≥ 0.30 (confirmatory); tertile ANOVA descriptive. Classification: Confirmatory.\n\nFalsification: β_std < 0.10 with BF₀₁ ≥ 6; p > 0.10 with BF₀₁ < 6 is indeterminate.",
+      "role": "source_context; curated structured decisions govern conflicts",
+      "amended_by": [
+        "A2-E10"
+      ]
     },
     {
       "heading": "Pred 1.D — HEP–P3b coupling beyond arousal",
@@ -411,7 +639,8 @@
       "heading": "Pred 1.E — Near-threshold psychometric steepness (between-subject parameter estimate; DV: α_psy)",
       "source_start_paragraph_line": 1787,
       "text": "APGI predicts a steep near-threshold psychometric function consistent with discrete threshold crossing. The registered benchmark is α_psy ≥ 10, compared with α_psy ≈ 2–6 for the prespecified graded-accumulation comparator. The latter range is an assumption of the registered comparator implementation, not a universal prediction of drift-diffusion models (Ratcliff & McKoon, 2008). Steepness alone does not establish a discrete neural transition; discrimination between the registered implementations also requires the model comparison specified below.",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "role": "source_context; curated structured decisions govern conflicts",
+      "v1_2_status": "Registered wording; amended by Amendment 2 A2.3 (Severity B). The structured fields of this file govern where this excerpt differs."
     },
     {
       "heading": "ψ(c) = g + (1 − g − λ)[1 − exp(−(c/c₀)^k)],",
@@ -423,7 +652,8 @@
       "heading": "Pred 1.F — Trait-Level Interoceptive Precision Modulates Detection Sensitivity",
       "source_start_paragraph_line": 1811,
       "text": "Baseline interoceptive precision (Πⁱ_baseline), entered as a continuous participant-level moderator (heartbeat-discrimination d′, z-scored), predicts detection sensitivity in the interoceptive condition. Primary test: the IA × condition interaction term in the mixed-effects model d′ ~ IA_z × Condition + (1 + Condition | Participant). N = 62 yields 0.80 power to detect a standardized interaction slope β_std = 0.36 at α = 0.05. The top-versus-bottom-tertile contrast is retained for descriptive reporting only and is not the confirmatory test; it is underpowered by design (power 0.30 at d = 0.45).\n\nConfirming evidence: High-IA > low-IA detection sensitivity, with the effect confined to the interoceptive condition (interoceptive-specific), with a confirmatory continuous IA × condition slope benchmark β_std ≥ 0.36 under the registered interval/evidence rule. High-/low-IA tertile d = 0.40–0.60 is descriptive only; falsification and specificity are assessed on the continuous interaction and its direct condition contrast, with uncertainty.\n\nFalsifying evidence: Positive evidence that the continuous IA × condition slope is negligible under the registered interval rule (the descriptive high-/low-IA tertile d is not a falsifier); OR a group difference that replicates equivalently in the exteroceptive condition — the latter eliminating interoceptive specificity by showing the advantage reflects generalized perceptual or arousal differences rather than interoceptive precision.",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "role": "source_context; curated structured decisions govern conflicts",
+      "v1_2_status": "Registered wording; amended by Amendment 2 A2.1 (estimand and pooled-sample falsifier). The structured fields of this file govern where this excerpt differs."
     },
     {
       "heading": "Control Analyses",
@@ -458,36 +688,62 @@
     {
       "heading": "Trial rejection threshold",
       "source_start_paragraph_line": 1848,
-      "text": "Epochs exceeding 150 µV peak-to-peak or containing muscle artifacts detected by automated ICA classification (ICLabel probability > 0.8) will be rejected. Participants with more than 30% trial rejection will be excluded from primary analyses; their data will be retained for sensitivity analyses. This 30% value is the series-canonical threshold defined by the Data-Admissibility Gate (§3.5.2) and is applied identically across all EEG protocols.",
-      "role": "source_context; curated structured decisions govern conflicts"
+      "text": "Epochs exceeding 150 µV peak-to-peak or containing muscle artifacts detected by automated ICA classification (ICLabel probability > 0.8) will be rejected. Participants with more than 30% trial rejection will be excluded from primary analyses; their data will be retained for sensitivity analyses. This 30% value is the series-canonical threshold defined by the Data-Admissibility Gate (§4.2.1) and is applied identically across all EEG protocols.",
+      "role": "source_context; curated structured decisions govern conflicts",
+      "amended_by": [
+        "A2-E4"
+      ]
     }
   ],
   "provenance": {
     "source_files": [
       {
-        "file": "OSF-Preregistration.docx",
-        "sha256": "ec17e6fcbe4a61d278baba42984734255e1b7b53607b30450b7d6e2334d26cd9"
+        "file": "APGI-OSF-Preregistration.docx",
+        "sha256": "05dd7a511e06663a3757827cc253bd53f7850a9f373667856928047d7d85bbf1"
       },
       {
-        "file": "Protocols.docx",
-        "sha256": "09a9d6c6d3827b4f8e320898f9cf0ba5fee0f85ae4198d783a5811cf9f6ff6d4"
+        "file": "APGI-Protocols.docx",
+        "sha256": "e5862882811c34b5111cbd3079d8e918563ceec12fa03c42702ff81ed3d7120c"
       },
       {
-        "file": "Mathematical-Specification.docx",
-        "sha256": "6de4017113b2653c0d0b73ae22775f2cd32f3e8ca5c14d3d64da4130ea32f2fa"
+        "file": "APGI-Mathematical-Specifications.docx",
+        "sha256": "bffe89ff88fc85b790b7286cf5c372a1674e897c8e5b88046549c900452c9083"
       },
       {
-        "file": "Notation-Appendix.docx",
-        "sha256": "37f74a40313fb76210d43238429eb371d606996f0b758212b21db1f837ad4a82"
+        "file": "APGI-Notation-Appendix.docx",
+        "sha256": "43fd6274cc6cf5ead578251dafb31c9d31c020774a80581a9283d27cb3f48ad6"
       }
     ],
     "input_file": "protocol_1_cardiac_eeg.json",
     "input_sha256": "a21f491f624ddb6d206233cee8283954bbc577dacd4d91b774e74d26292927c0",
     "input_version": "2.0.0",
-    "precedence": "OSF governs empirical design and statistical decisions; Mathematical Specification governs equations; Notation Appendix governs symbols. Detailed decision rules supersede shorthand summaries; unresolved conflicts are flagged.",
+    "precedence": "OSF registration (Amendment 1) as amended by Amendment 2 governs empirical design, statistical decisions and the equation forms protocols fit; where Amendment 2 is not yet filed, the registered Amendment 1 wording governs. SSOT v1.2 states the canonical core and notation; Amendment 2 notes A2-E35, A2-E41, A2-E52 and A2-E53 map the registered Table 1 and §1.5 forms to it. Detailed decision rules supersede shorthand summaries; unresolved conflicts are flagged.",
     "legacy_policy": "Reconstructed from current specifications; unsupported apparatus, approvals, counts and numerical defaults are not silently carried forward.",
     "source_excerpt_policy": "Specification sections preserve source context; structured decision rules and listed conflict resolutions govern this export. Editorial requests embedded in documents are not executed.",
-    "input_schema_sha256": "6696a50371fd1b695b03cba5d071dcd2d9c89f92642084de500f6bfdd2499070"
+    "input_schema_sha256": "6696a50371fd1b695b03cba5d071dcd2d9c89f92642084de500f6bfdd2499070",
+    "v1_1_release_input": {
+      "file": "protocol_1_cardiac_eeg.json",
+      "sha256": "2d6a990cf4d0763994a53ec64688a30d9d1c84744fe25e6b108bf54a65512394",
+      "version": "1.1.0"
+    },
+    "v1_2_sources": [
+      {
+        "file": "APGI-OSF-Amendment-2.docx",
+        "sha256": "914951d639b42498346891a03ef63f3b86a1d2415d9bd98d165a5063d0c60983",
+        "role": "Amendment 2 filing version (governs on filing)"
+      },
+      {
+        "file": "APGI-Single-Source-of-Truth.md (v1.2 draft)",
+        "sha256": "6f95fc8e274acc0615e66ce4c7a6a93edf359cce942d7d219ae63aa1fe201de8",
+        "role": "canonical core and notation"
+      },
+      {
+        "file": "apgi-lean specification/hypotheses.json",
+        "sha256": "963912bb8bb9936ec1ff5d2b5603d25f448a3e49c8ff563b33b35d7ce4677e9d",
+        "role": "OSF Table 15 rows and errata A2-E1 … A2-E53"
+      }
+    ],
+    "v1_2_build": "Built from the deposited 1.1.0 file by build_v12.py; every changed field keeps its 1.1.0 text under v1_1_text and names its Amendment 2 basis under amended_by."
   },
   "eeg_analysis_pipeline": {
     "sample_rate_hz": 1000,
@@ -570,7 +826,10 @@
   "methods_source_sections": [
     {
       "heading": "Outliers and influence",
-      "text": "4.3.2 Outlier and influential-observation policy\n\nAll rules below are fixed pre-collection and apply to every protocol unless a protocol body specifies otherwise; no post-hoc outlier rule may be introduced. (a) Trial level. Scalp-EEG trials exceeding the 150 µV peak-to-peak criterion (§4.2.1) are rejected; iEEG trials follow the interictal-discharge and |z| > 6 rule of §Protocol 6; behavioral trials in speeded detection tasks with RT < 150 ms or > 3 s are rejected as anticipations or lapses (Protocol 2 IGT and Protocol 7 bedside tasks use the rules in their protocol bodies). No further trial-level trimming is permitted. (b) Participant level. A participant is excluded only for a pre-registered admissibility failure (> 30% trial rejection, Data-Admissibility Gate; failed manipulation check; protocol violation). Statistical outlyingness is never itself an exclusion ground. (c) Observation level in models. Continuous predictors and outcomes are winsorized at ±3 SD within participant before entry into any confirmatory model; the untrimmed analysis is reported alongside as a mandatory sensitivity analysis, and a discrepancy in the confirmatory decision between the two is reported as an instability flag. (d) Influence. For every confirmatory regression or mixed model, Cook's distance is computed and observations with D > 4/n are reported; the model is refit without them as a sensitivity analysis. The trimmed refit is never the confirmatory result. (e) Model diagnostics and fallback. Gaussian models use the registered residual diagnostics; binary/ordinal generalized models use distribution-appropriate simulation or predictive diagnostics, not a Shapiro–Wilk residual gate. Appendix C must identify the exact estimator, tuning constants, inferential test and Bayesian evidence computation for each permitted fallback before lock. A fallback not so specified is a sensitivity analysis and cannot replace the primary confirmatory estimator."
+      "text": "4.3.2 Outlier and influential-observation policy\n\nAll rules below are fixed pre-collection and apply to every protocol unless a protocol body specifies otherwise; no post-hoc outlier rule may be introduced. (a) Trial level. Scalp-EEG trials are rejected only by the pre-processing rules of §4.2.1 (the 150 µV peak-to-peak criterion, muscle-artifact detection and, where HEP is analysed, the HEP-specific artifact control); iEEG trials follow the interictal-discharge and |z| > 6 rule of §Protocol 6; behavioral trials in speeded detection tasks with RT < 150 ms or > 3 s are rejected as anticipations or lapses (Protocol 2 IGT and Protocol 7 bedside tasks use the rules in their protocol bodies). No further trial-level trimming is permitted. (b) Participant level. A participant is excluded only for a pre-registered admissibility failure (> 30% trial rejection, Data-Admissibility Gate; failed manipulation check; protocol violation). Statistical outlyingness is never itself an exclusion ground. (c) Observation level in models. Continuous predictors and outcomes are winsorized at ±3 SD within participant before entry into any confirmatory model; the untrimmed analysis is reported alongside as a mandatory sensitivity analysis, and a discrepancy in the confirmatory decision between the two is reported as an instability flag. (d) Influence. For every confirmatory regression or mixed model, Cook's distance is computed and observations with D > 4/n are reported; the model is refit without them as a sensitivity analysis. The trimmed refit is never the confirmatory result. (e) Model diagnostics and fallback. Gaussian models use the registered residual diagnostics; binary/ordinal generalized models use distribution-appropriate simulation or predictive diagnostics, not a Shapiro–Wilk residual gate. Appendix C must identify the exact estimator, tuning constants, inferential test and Bayesian evidence computation for each permitted fallback before lock. A fallback not so specified is a sensitivity analysis and cannot replace the primary confirmatory estimator.",
+      "amended_by": [
+        "A2-E5"
+      ]
     },
     {
       "heading": "Bayesian prior sensitivity",
@@ -590,9 +849,9 @@
     }
   ],
   "readiness": {
-    "status": "specification_updated_lock_requirements_pending",
+    "status": "specification_updated_amendment_2_filing_pending",
     "empirical_validation_performed": false,
     "registration_verified": false,
-    "note": "JSON validation checks file structure, not scientific validity, regulatory approval or analysis-lock completion."
+    "note": "JSON validation checks file structure, not scientific validity, regulatory approval or analysis-lock completion. registration_verified becomes true when the Amendment 2 filing and DOI are recorded (set_amendment_doi.py)."
   }
 }

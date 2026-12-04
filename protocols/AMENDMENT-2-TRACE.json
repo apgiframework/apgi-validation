@@ -1,0 +1,578 @@
+{
+ "release": "1.2.0",
+ "prepared": "2026-12-03",
+ "basis": "OSF Amendment 2 filing version (sha256 914951d639b42498346891a03ef63f3b86a1d2415d9bd98d165a5063d0c60983), §A2.7 and errata A2-E1 … A2-E53",
+ "note": "One record per edit made to the deposited 1.1.0 files; changed prediction fields also keep their 1.1.0 text under v1_1_text.",
+ "edits": [
+  {
+   "protocol": "APGI-P00",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "quality_and_decision_rules.data_admissibility",
+   "action": "A2-E8 note added",
+   "basis": "A2-E8"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "Pred 0.B.claim",
+   "action": "replaced",
+   "basis": "A2.2, R4"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "Pred 0.B.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2.2"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "Pred 0.B.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2.2"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "blocks.visits",
+   "action": "3 → 5 (two added atomoxetine/oral-placebo visits)",
+   "basis": "A2.2"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "specification_sections[Experimental Design]",
+   "action": "marked as amended",
+   "basis": "A2.2 (two added atomoxetine/oral-placebo visits)"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "specification_sections[Comparison Conditions]",
+   "action": "marked as amended",
+   "basis": "A2.2 (noradrenergic arm added; physostigmine arm reported as a cholinergic-gain test)"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "specification_sections[Task Environments]",
+   "action": "marked as amended",
+   "basis": "A2.2"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "specification_sections[Pred 0.B — Pharmacological Sensitivity]",
+   "action": "marked as amended",
+   "basis": "A2.2 (Pred 0.B decision arm is noradrenergic)"
+  },
+  {
+   "protocol": "APGI-P00",
+   "field": "specification_sections[Falsification Criteria and Reclassificat]",
+   "action": "marked as amended",
+   "basis": "A2.2 (Pred 0.B branch)"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "quality_and_decision_rules.data_admissibility",
+   "action": "A2-E8 note added",
+   "basis": "A2-E8"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "Pred 1.E.severity",
+   "action": "A → B",
+   "basis": "A2.3, R10"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "Pred 1.B.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E9, A2-E10"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "Pred 1.F.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2.1"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "sub_predictions",
+   "action": "Pred 1.G added (Severity A)",
+   "basis": "A2.3, R10"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections",
+   "action": "A2-E4: 1 excerpt(s) corrected",
+   "basis": "A2-E4"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections",
+   "action": "A2-E10: 1 excerpt(s) corrected",
+   "basis": "A2-E10"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections[Trial counts]",
+   "action": "marked as amended",
+   "basis": "A2.3 (Pred 1.G no-report block added)"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections[Data phases]",
+   "action": "marked as amended",
+   "basis": "A2.3 (Pred 1.G no-report block added)"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections[Pred 1.E — Near-threshold psychometric s]",
+   "action": "marked as amended",
+   "basis": "A2.3 (Severity B)"
+  },
+  {
+   "protocol": "APGI-P01",
+   "field": "specification_sections[Pred 1.F — Trait-Level Interoceptive Pre]",
+   "action": "marked as amended",
+   "basis": "A2.1 (estimand and pooled-sample falsifier)"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "Pred 2.C.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E21, A2-E22"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "Pred 2.C.confirming_thresholds",
+   "action": "≥ 75% fraction relabelled as summary",
+   "basis": "A2-E21"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "specification_sections",
+   "action": "A2-E22: 1 excerpt(s) corrected",
+   "basis": "A2-E22"
+  },
+  {
+   "protocol": "APGI-P02",
+   "field": "simulation_operating_point",
+   "action": "added",
+   "basis": "A2.7, R1, B-13"
+  },
+  {
+   "protocol": "APGI-P03",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P03",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P03",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P03",
+   "field": "Pred 3.A.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E40"
+  },
+  {
+   "protocol": "APGI-P03",
+   "field": "Pred 3.C.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E40"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "quality_and_decision_rules.data_admissibility",
+   "action": "A2-E8 note added",
+   "basis": "A2-E8"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "Pred 4.A.claim",
+   "action": "replaced",
+   "basis": "A2.4, R8"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "Pred 4.A.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2.4"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "Pred 4.A.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2.4, A2-E42"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "Pred 4.A.indeterminate_rule",
+   "action": "replaced",
+   "basis": "A2.4"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "participants",
+   "action": "A2-E3 per-session gate with participant exclusion; ≈ 14% attrition; 4.A ceiling 105",
+   "basis": "A2-E3, A2-E6, A2-E7, A2.4"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections",
+   "action": "A2-E3: 1 excerpt(s) corrected",
+   "basis": "A2-E3"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections",
+   "action": "A2-E7: 1 excerpt(s) corrected",
+   "basis": "A2-E7"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections[Comparison Conditions and Induction Moda]",
+   "action": "marked as amended",
+   "basis": "A2.4 (load factor; vigilance arm as fatigue)"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections[Pred 4.A — Selective Behavioral Threshol]",
+   "action": "marked as amended",
+   "basis": "A2.4 (re-registered as a uniform conservative criterion shift)"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections[Falsification Criteria]",
+   "action": "marked as amended",
+   "basis": "A2.4, A2-E42"
+  },
+  {
+   "protocol": "APGI-P04",
+   "field": "specification_sections[Statistical Analysis]",
+   "action": "marked as amended",
+   "basis": "A2.4 (Pred 4.A estimand and sequential plan)"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "quality_and_decision_rules.data_admissibility",
+   "action": "A2-E8 note added",
+   "basis": "A2-E8"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "Pred 5.A.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E14, A2-E15"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "Pred 5.B.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E16, A2-E17, A2-E18, A2-E19, A2-E20"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections",
+   "action": "A2-E14: registered words not present in this file's excerpts",
+   "basis": "A2-E14"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections",
+   "action": "A2-E16: registered words not present in this file's excerpts",
+   "basis": "A2-E16"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections",
+   "action": "A2-E20: 1 excerpt(s) corrected",
+   "basis": "A2-E20"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections",
+   "action": "A2-E43: registered words not present in this file's excerpts",
+   "basis": "A2-E43"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections[Pred 5.A — Frontoparietal workspace disr]",
+   "action": "marked as amended",
+   "basis": "A2-E14, A2-E15"
+  },
+  {
+   "protocol": "APGI-P05",
+   "field": "specification_sections[Pred 5.B — Double Dissociation: aINS HEP]",
+   "action": "marked as amended",
+   "basis": "A2-E16 – A2-E20"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "quality_and_decision_rules.data_admissibility",
+   "action": "A2-E8 note added",
+   "basis": "A2-E8"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.A.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E46, A2-E50"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.A.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E47"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.B.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E48, A2-E51"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.B.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E49"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.C.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E23, A2-E36"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.C.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E24, A2-E25, A2-E27"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "Pred 6.C.decision_rule",
+   "action": "replaced",
+   "basis": "A2-E26, A2-E36"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "participants.exclusion_criteria",
+   "action": "A2-E1 wording",
+   "basis": "A2-E1, A2-E2"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "specification_sections",
+   "action": "A2-E2: 1 excerpt(s) corrected",
+   "basis": "A2-E2"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "specification_sections",
+   "action": "A2-E26: 1 excerpt(s) corrected",
+   "basis": "A2-E26"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "specification_sections",
+   "action": "A2-E27: 1 excerpt(s) corrected",
+   "basis": "A2-E27"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "specification_sections[Pred 6.A — Bimodal firing rate distribut]",
+   "action": "marked as amended",
+   "basis": "A2-E46, A2-E47, A2-E50"
+  },
+  {
+   "protocol": "APGI-P06",
+   "field": "specification_sections[Pred 6.B — Rapid transitions: dwell-time]",
+   "action": "marked as amended",
+   "basis": "A2-E48, A2-E49, A2-E51"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "version/amendment",
+   "action": "1.1.0 → 1.2.0; Amendment 2 (pending filing, DOI null)",
+   "basis": "A2.7"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "apgi_parameters",
+   "action": "drive u → S_inst with A2-E41; A2-E35, A2-E52 and A2-E53 notes; OP-V12; A2.5 gate; κ_syn note; β_SM conflict flagged",
+   "basis": "A2.7, A2-E35, A2-E41, A2-E52, A2-E53, A2.5"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "quality_and_decision_rules.data_admissibility",
+   "action": "A2-E8 note added",
+   "basis": "A2-E8"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "specification_sections",
+   "action": "A2-E5: 1 excerpt(s) corrected",
+   "basis": "A2-E5"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "Pred 7.B.claim",
+   "action": "replaced",
+   "basis": "A2-E11"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "Pred 7.B.confirming_evidence",
+   "action": "replaced",
+   "basis": "A2-E12"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "Pred 7.B.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E13"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "Pred 7.B.decision_rule",
+   "action": "replaced",
+   "basis": "A2-E13"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "Pred 7.C.falsifying_evidence",
+   "action": "replaced",
+   "basis": "A2-E28, A2-E29"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "specification_sections[Pred 7.B — DMN integrity and dissociable]",
+   "action": "marked as amended",
+   "basis": "A2-E11 – A2-E13"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "specification_sections[Pred 7.C — Interoceptive perturbation st]",
+   "action": "marked as amended",
+   "basis": "A2-E28, A2-E29"
+  },
+  {
+   "protocol": "APGI-P07",
+   "field": "specification_sections[DMN connectivity predicts HEP more stron]",
+   "action": "marked as amended",
+   "basis": "A2-E11 – A2-E13"
+  }
+ ]
+}
