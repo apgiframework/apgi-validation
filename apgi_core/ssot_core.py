@@ -23,7 +23,7 @@ Registry Source: apgi-lean/specification (pinned by git commit)
 """
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import NamedTuple, Optional, Tuple
 
@@ -418,20 +418,23 @@ class SSoTCore:
     # Step 10: Cost, value, allostatic update, exact decay
     # --------
     
-    def _step_10_allostatic(self, B: int) -> float:
+    def _step_10_allostatic(self, B: int, S: float, z_e: float, z_i: float) -> float:
         """
         Step 10: Compute C(t), V(t); allostatic step; exact decay; floor. EQ-ALLO-1.
         
-        Minimal core: C = c1·S + c2·B_prev, V = v1·|z_e| + v2·|z_i|
-        With zero weights (c_i = v_i = 0), this reduces to pure decay.
+        C(t) = c1·S + c2·B_prev
+        V(t) = v1·|z_e| + v2·|z_i|
         
         Theta update:
         θ' = θ + η_θ · [C(t) − V(t)] + δ_reset · B(t)
         θ_{t+1} = max(θ_floor, θ₀ + (θ' − θ₀) · exp(−dt / τ_θ))
+        
+        **Critical fix**: Compute cost and value using configured weights,
+        not always zero (which broke threshold dynamics testing).
         """
-        # Minimal core: no metabolic or value modulation
-        C = 0.0
-        V = 0.0
+        # Compute cost and value using configured weights (EQ-COST-1, EQ-VAL-1)
+        C = self.config.c1 * S + self.config.c2 * self.state.B_prev
+        V = self.config.v1 * abs(z_e) + self.config.v2 * abs(z_i)
         
         # Allostatic adjustment (first part)
         theta_prime = self.state.theta + self.config.eta_theta * (C - V) + \
@@ -534,7 +537,15 @@ class SSoTCore:
         self.state.sigma_ref_i = (1.0 - alpha_i) * self.state.sigma_ref_i + \
                                  alpha_i * np.sqrt(self.state.sigma_i_sq)
         
-        # Update predictions (EQ-PRED-1)
+        # CRITICAL FIX: Recompute precision from UPDATED variance before using it
+        # Previous bug: predictions used stale precision from previous timestep
+        # Now we recompute precision from the variance we just updated
+        pi_raw_e = 1.0 / (self.state.sigma_e_sq + EPSILON_STAB)
+        pi_raw_i = 1.0 / (self.state.sigma_i_sq + EPSILON_STAB)
+        self.state.pi_e = np.clip(pi_raw_e, PI_MIN, PI_MAX)
+        self.state.pi_i = np.clip(pi_raw_i, PI_MIN, PI_MAX)
+        
+        # Update predictions (EQ-PRED-1) using the NEW precision
         eta_pred = 0.1  # Learning rate (in [0, 2/Π_max))
         self.state.x_hat_e += eta_pred * self.state.pi_e * eps_e
         self.state.x_hat_i += eta_pred * self.state.pi_i * eps_i
@@ -631,8 +642,9 @@ class SSoTCore:
         # Step 9: Sampling
         output.B = self._step_09_sample(output.B_prop)
         
-        # Step 10: Allostatic update
-        output.theta_new = self._step_10_allostatic(output.B)
+        # Step 10: Allostatic update (now includes cost/value with configured weights)
+        output.theta_new = self._step_10_allostatic(output.B, self.state.S, 
+                                                     output.z_e, output.z_i)
         
         # Step 11: Refractory
         r_new = self._step_11_refractory(output.B)

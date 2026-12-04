@@ -1,0 +1,41 @@
+{
+  "version": "1.2.0",
+  "specification": {
+    "registry_url": "https://github.com/apgiframework/apgi-lean.git",
+    "registry_commit": "PLACEHOLDER_COMMIT_HASH",
+    "registry_note": "To be pinned when apgi-lean v1.2 release is finalized"
+  },
+  "golden_vectors": {
+    "source": "apgi-lean/specification/golden_vectors.json",
+    "families": 14,
+    "count": 57,
+    "families_list": [
+      "ignition_prob (6 vectors)",
+      "cusp_V (4 vectors)",
+      "cusp_equilibria (5 vectors)",
+      "landauer (3 vectors)",
+      "euler_step (3 vectors)",
+      "decay_step (4 vectors)",
+      "hazard_prob (5 vectors)",
+      "leak_step (4 vectors)",
+      "ne_clamp (6 vectors)",
+      "threshold_step (4 vectors)",
+      "psi (4 vectors)",
+      "prec_eff (4 vectors)",
+      "ema_update (3 vectors)",
+      "trajectory (2 vectors)"
+    ],
+    "precision": "50 significant digits",
+    "tolerance": {
+      "relative": 1e-9,
+      "absolute": 1e-12
+    },
+    "cache_location": "tests/golden_vectors_cache/golden_vectors.json"
+  },
+  "blockers": {
+    "B-10": "Golden vectors must be pinned from upstream apgi-lean/specification",
+    "B-18": "All 57 reference vectors must pass with 50-digit precision"
+  },
+  "pinned_at": "2026-12-04",
+  "status": "AWAITING_UPSTREAM_PIN"
+}
