@@ -80,7 +80,7 @@ def fetch_golden_vectors_from_github(
         import urllib.request
 
         # Only static URL reaches urllib; dynamic registry values are rejected above.
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(
             "https://raw.githubusercontent.com/apgiframework/apgi-lean/dd662cc5d7cbdb91909a54c8346617c157b3a978/verification/python/golden_vectors.json",
             timeout=30,
