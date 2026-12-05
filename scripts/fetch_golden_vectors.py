@@ -30,6 +30,8 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
+PINNED_REGISTRY_COMMIT = "dd662cc5d7cbdb91909a54c8346617c157b3a978"
+PINNED_SOURCE_PATH = "verification/python/golden_vectors.json"
 
 
 def load_lock_file(lock_path: Path = Path(".apgi-spec.lock")) -> Dict[str, Any]:
@@ -62,25 +64,27 @@ def fetch_golden_vectors_from_github(
     """
     # Only permit the canonical upstream host and immutable full commit pins.
     # The registry URL is part of a checked-in lock file, but still validate it
-    # before passing a URL to urllib (Bandit B310).
+    # before using urllib. Keep these values synchronized with .apgi-spec.lock.
     if registry_url.rstrip("/").removesuffix(".git") != "https://github.com/apgiframework/apgi-lean":
         logger.error("Unsupported registry URL")
         return None
-    if not re.fullmatch(r"[0-9a-f]{40}", registry_commit):
-        logger.error("Registry commit must be a full 40-character SHA")
+    if registry_commit != PINNED_REGISTRY_COMMIT or not re.fullmatch(r"[0-9a-f]{40}", registry_commit):
+        logger.error("Registry commit does not match the immutable v1.2 pin")
         return None
-    if source_path != "verification/python/golden_vectors.json":
+    if source_path != PINNED_SOURCE_PATH:
         logger.error("Unsupported golden-vector source path")
         return None
 
-    raw_url = "https://raw.githubusercontent.com/apgiframework/apgi-lean/" f"{registry_commit}/{source_path}"
     logger.info("Fetching pinned upstream golden vectors")
     try:
         import urllib.request
 
+        # Only static URL reaches urllib; dynamic registry values are rejected above.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
         with urllib.request.urlopen(
-            raw_url, timeout=30
-        ) as response:  # nosec B310: fixed host, validated commit and path
+            "https://raw.githubusercontent.com/apgiframework/apgi-lean/dd662cc5d7cbdb91909a54c8346617c157b3a978/verification/python/golden_vectors.json",
+            timeout=30,
+        ) as response:  # nosec B310: immutable literal URL points to the reviewed upstream pin
             return response.read()
     except Exception as e:
         logger.error("Failed to fetch pinned golden vectors: %s", e)
