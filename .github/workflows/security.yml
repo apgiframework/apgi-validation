@@ -37,13 +37,26 @@ jobs:
       # requires 3.11+). Reviewed false positives carry an inline
       # `# nosemgrep: <rule>` with the justification on the line above.
       - name: Run Semgrep SAST
-        run: >-
-          semgrep --config=auto --error --json --output=semgrep-report.json
-          --exclude-rule trailofbits.python.automatic-memory-pinning.automatic-memory-pinning
-          --exclude-rule trailofbits.python.numpy-in-pytorch-modules.numpy-in-pytorch-modules
-          --exclude-rule python.lang.compatibility.python36.python36-compatibility-Popen2
-          --exclude-rule python.lang.compatibility.python37.python37-compatibility-importlib2
-          .
+        run: |
+          semgrep --config=auto --error --json --output=semgrep-report.json \
+            --exclude-rule trailofbits.python.automatic-memory-pinning.automatic-memory-pinning \
+            --exclude-rule trailofbits.python.numpy-in-pytorch-modules.numpy-in-pytorch-modules \
+            --exclude-rule python.lang.compatibility.python36.python36-compatibility-Popen2 \
+            --exclude-rule python.lang.compatibility.python37.python37-compatibility-importlib2 \
+            . || scan_status=$?
+          python3 - <<'PY'
+          import json
+
+          with open("semgrep-report.json", encoding="utf-8") as report_file:
+              report = json.load(report_file)
+          for finding in report.get("results", []):
+              start = finding["start"]
+              print(
+                  f"{finding['check_id']} {finding['path']}:{start['line']}:{start['col']}: "
+                  f"{finding['extra']['message']}"
+              )
+          PY
+          exit "${scan_status:-0}"
 
       - name: Upload security reports
         if: always()
