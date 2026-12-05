@@ -39,6 +39,25 @@ RELATIVE_TOL = 1e-9
 ABSOLUTE_TOL = 1e-12
 
 
+def test_fetcher_rejects_registry_values_outside_the_lock_pin(monkeypatch):
+    from scripts.fetch_golden_vectors import fetch_golden_vectors_from_github
+
+    def unexpected_request(*args, **kwargs):
+        raise AssertionError("untrusted URL reached urllib")
+
+    monkeypatch.setattr("urllib.request.urlopen", unexpected_request)
+    pinned_commit = "dd662cc5d7cbdb91909a54c8346617c157b3a978"
+    source = "verification/python/golden_vectors.json"
+    assert fetch_golden_vectors_from_github("https://attacker.example/repo", pinned_commit, source) is None
+    assert fetch_golden_vectors_from_github("https://github.com/apgiframework/apgi-lean.git", "a" * 40, source) is None
+    assert (
+        fetch_golden_vectors_from_github(
+            "https://github.com/apgiframework/apgi-lean.git", pinned_commit, "../../etc/passwd"
+        )
+        is None
+    )
+
+
 @pytest.fixture(scope="session")
 def golden_vectors() -> Optional[Dict[str, Any]]:
     """
