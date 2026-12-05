@@ -68,9 +68,9 @@
   - Both tests use non-zero weights ✓
 
 - [x] **TC-18: Golden Vectors**
-  - Framework: 3 partial validators (ignition, decay, hazard) ✓
+  - Framework: all 57 vectors across 14 families, including two seeded trajectories ✓
   - pytest.subTest removed: no unittest patterns ✓
-  - Skipped status: awaiting upstream pin (B-10 blocker) ✓
+  - Upstream registry commit and SHA-256 pinned in `.apgi-spec.lock` ✓
 
 ### Expected Test Results
 
@@ -83,7 +83,7 @@ tests/test_ssot_core_fixed.py:
   TC-09 (SignSymmetry):         2 passed ✓
   TC-10 (CostValue):            2 passed ✓
   TC-14 (OperatingPoint):       2 passed ✓
-  TC-18 (GoldenVectors):        1 skipped (awaiting pin)
+  TC-18 (GoldenVectors):        57 vectors verified
   
 Total: 14 passed, 1 skipped
 
@@ -117,10 +117,10 @@ Total Suite: 25 passed, 7 skipped, 0 failed
 
 ### Non-Critical (External)
 
-- [ ] **B-10**: Golden vectors require upstream apgi-lean v1.2 release
-  - Status: Waiting for release
-  - Action: Pin commit in `.apgi-spec.lock` once available
-  - Impact: TC-18 tests will skip until pin is set (not a failure)
+- [x] **B-10**: Golden vectors pinned to apgi-lean commit `dd662cc5d7cbdb91909a54c8346617c157b3a978`
+  - Status: Resolved; checksum-verified cache and all 57 vectors pass
+  - Action: None
+  - Impact: TC-18 is a required conformance gate
 
 - [ ] **B-14**: OSF Amendment 2 filing
   - Status: Pending author action

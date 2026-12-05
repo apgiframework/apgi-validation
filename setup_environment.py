@@ -204,7 +204,16 @@ def install_dependencies(venv_python: Path) -> bool:
     try:
         subprocess.run([str(venv_python), "-m", "pip", "install", "--upgrade", "pip"], check=True)
         subprocess.run(
-            [str(venv_python), "-m", "pip", "install", "-r", str(requirements_file), "-c", str(PROJECT_ROOT / "requirements.lock")],
+            [
+                str(venv_python),
+                "-m",
+                "pip",
+                "install",
+                "-r",
+                str(requirements_file),
+                "-c",
+                str(PROJECT_ROOT / "requirements.lock"),
+            ],
             check=True,
         )
         print("✓ Dependencies installed successfully")
@@ -247,7 +256,16 @@ def install_core_dependencies(venv_python: Path) -> bool:
             shell=False,
         )
         subprocess.run(
-            [str(venv_python), "-m", "pip", "install", "-r", str(requirements_file), "-c", str(PROJECT_ROOT / "requirements.lock")],
+            [
+                str(venv_python),
+                "-m",
+                "pip",
+                "install",
+                "-r",
+                str(requirements_file),
+                "-c",
+                str(PROJECT_ROOT / "requirements.lock"),
+            ],
             check=True,
         )
         print("✓ Core dependencies installed successfully")
@@ -287,7 +305,16 @@ def install_protocol_dependencies(venv_python: Path) -> bool:
 
     try:
         subprocess.run(
-            [str(venv_python), "-m", "pip", "install", "-r", str(req_protocols), "-c", str(PROJECT_ROOT / "requirements.lock")],
+            [
+                str(venv_python),
+                "-m",
+                "pip",
+                "install",
+                "-r",
+                str(req_protocols),
+                "-c",
+                str(PROJECT_ROOT / "requirements.lock"),
+            ],
             check=True,
             shell=False,
         )

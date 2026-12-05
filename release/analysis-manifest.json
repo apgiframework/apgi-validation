@@ -4,9 +4,9 @@
   "files": {
     "apgi_core/engine.py": "06d48a78ebbd1aeb851c2dc93c537aa6bb2748816fb4c3a64aa3d6170121526b",
     "apgi_core/equations.py": "29eef584118414bb24dd8c54944bfa93c471745cb617c21b647e7e77d2cd17e3",
-    "apgi_core/reference_v12.py": "bc8dbdd1f122b9e1c4ca7390b6853611d2f6d026ea8a0c7c81bfede2c627f526",
+    "apgi_core/reference_v12.py": "9b730fa00f268839028de143213ba8d89ea4944d7297e18379f3fb2b411ab413",
     "apgi_core/temporal_hierarchy.py": "53f5a80f6ebc52b0cd2230046740eb934e2e0fce3cf761ecd2df7de24ad8dc7d",
-    "apgi_core/v12.py": "f8159547bfd018ae0391ba898950bd6464eb2461c20462b88dd26e27ba6c5ff5",
+    "apgi_core/v12.py": "116651b9321d0d7b9121b2ff850d9fe334ad00d8538d0ded7e234cb386f70783",
     "config/schemas/validation_report.schema.json": "9945eca8d6ecf64da19ccd1b9c8b0da63aca9596022e1fd1e9c1c39bdfd4bd25",
     "utils/acquisition_checks.py": "0962db5ca5091ff22a85b698bf883a90342dfe3c3fa1303d2571af5848dc80b5",
     "utils/data_provenance.py": "6d20c44bea93942ff1d6ef7eac268ad1dd833ad01a52d1762cd3cedce51b3185",

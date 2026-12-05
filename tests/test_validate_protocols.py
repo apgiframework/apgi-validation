@@ -1,4 +1,4 @@
-"""Release validation and mutation regressions for APGI protocol specification 1.1."""
+"""Release validation and mutation regressions for APGI protocol specification 1.2."""
 
 import copy
 import importlib.util
@@ -49,7 +49,7 @@ def test_main():
 
 
 def test_all_prediction_membership(schema_validator):
-    for n, count in enumerate([3, 6, 7, 4, 3, 5, 5, 7]):
+    for n, count in enumerate([3, 7, 7, 4, 3, 5, 5, 7]):
         data = protocol(n)
         schema_validator.validate(data)
         assert [x["id"] for x in data["sub_predictions"]] == [f"Pred {n}.{chr(65 + j)}" for j in range(count)]
@@ -234,18 +234,23 @@ def test_source_provenance_verification(tmp_path):
     assert validator.source_errors(docs, tmp_path)
 
 
-def test_source_backed_v11_regressions():
+def test_source_backed_v12_regressions():
     # OSF Protocol 1: conflicting 30/50 top-up counts are not an acquisition lock.
     assert protocol(1)["blocks"]["session_quest_topup_trials"] is None
     # OSF Table 6 / Protocol 2.C: temporal lead AND tau, with seeds as replicates.
-    assert protocol(2)["sub_predictions"][2]["confirming_thresholds"]["kendall_tau_strict_minimum"] == 0.3
-    # OSF Protocol 4: preserve the signed proportional margin.
-    assert protocol(4)["sub_predictions"][0]["confirming_thresholds"]["proportional_margin"] == 0.15
+    assert (
+        protocol(2)["sub_predictions"][2]["confirming_thresholds"]["median_within_seed_kendall_tau_strict_minimum"]
+        == 0.3
+    )
+    assert protocol(2)["sub_predictions"][2]["confirming_thresholds"]["seed_level_bootstrap_ci"] == 0.95
+    # OSF Protocol 4 A2.4: criterion shift replaces the v1.1 d-prime margin.
+    assert protocol(4)["sub_predictions"][0]["confirming_thresholds"]["delta_c_direction"] == "conservative (Δc > 0)"
     # OSF Protocol 5.E: equivalence is an interval decision.
     equiv = protocol(5)["sub_predictions"][4]["confirming_thresholds"]
     assert equiv == {"rope_d": [-0.15, 0.15], "hdi_level": 0.95, "bf01_minimum": 6}
     # OSF Protocol 6.C stays deferred until estimator validation is archived.
     assert protocol(6)["sub_predictions"][2]["evaluation_status"] == "deferred_pending_estimator_validation"
+    assert protocol(6)["sub_predictions"][2]["confirming_thresholds"]["median_participant_tau_minimum"] == 0.4
     # OSF Revision 1: the patient-only primary is 7.G at final alpha .048.
     primary = protocol(7)["sub_predictions"][6]
     assert primary["id"] == "Pred 7.G"

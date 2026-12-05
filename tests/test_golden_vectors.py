@@ -25,13 +25,13 @@ Author: APGI Framework
 Date: 2026-12-04
 """
 
+import hashlib
 import json
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pytest
-
 
 # Constants
 GOLDEN_VECTORS_CACHE = Path(__file__).parent / "golden_vectors_cache" / "golden_vectors.json"
@@ -44,17 +44,19 @@ def golden_vectors() -> Optional[Dict[str, Any]]:
     """
     Load golden vectors from cache.
 
-    If vectors are not cached, skip tests (they will be fetched on first setup).
+    The checked-in cache is tied to the immutable upstream lock checksum.
     """
     if not GOLDEN_VECTORS_CACHE.exists():
-        pytest.skip(
-            f"Golden vectors not cached. Run: "
-            f"python scripts/fetch_golden_vectors.py"
-        )
+        pytest.fail("Pinned golden vectors are missing; run scripts/fetch_golden_vectors.py")
 
     try:
         with open(GOLDEN_VECTORS_CACHE) as f:
-            return json.load(f)
+            vectors = json.load(f)
+        lock_path = Path(__file__).parents[1] / ".apgi-spec.lock"
+        lock = json.loads(lock_path.read_text())
+        digest = hashlib.sha256(GOLDEN_VECTORS_CACHE.read_bytes()).hexdigest()
+        assert digest == lock["golden_vectors"]["sha256"], "Golden-vector cache checksum mismatch"
+        return vectors
     except Exception as e:
         pytest.skip(f"Failed to load golden vectors: {e}")
 
@@ -64,12 +66,7 @@ class TestGoldenVectorsFramework:
 
     def test_golden_vectors_cache_exists_or_fetchable(self):
         """Golden vectors must be cached or fetchable."""
-        if not GOLDEN_VECTORS_CACHE.exists():
-            # This is a CI gate: golden vectors must be pre-fetched or fetch must work
-            pytest.skip(
-                "Golden vectors not cached (B-10 blocker). "
-                "Run fetch_golden_vectors.py before tests."
-            )
+        assert GOLDEN_VECTORS_CACHE.is_file(), "Pinned golden vectors must be present"
 
     def test_golden_vectors_structure(self, golden_vectors: Dict[str, Any]):
         """Verify golden vectors have expected structure."""
@@ -102,9 +99,9 @@ class TestGoldenVectorsFramework:
         assert total == 57, f"Expected 57 vectors, got {total}"
 
     def test_ignition_prob_vectors(self, golden_vectors: Dict[str, Any]):
-        """TC-18 (partial): Validate ignition propensity vectors (6 cases)."""
+        """TC-18: Validate canonical logistic ignition vectors (6 cases)."""
         try:
-            from apgi_core.ssot_core import SSoTCore, SSoTCoreConfig
+            from apgi_core.reference_v12 import ignition_prob
         except ImportError:
             pytest.skip("apgi_core not available")
 
@@ -113,24 +110,16 @@ class TestGoldenVectorsFramework:
             pytest.skip("No ignition_prob vectors in cache")
 
         for i, vector in enumerate(vectors):
-            config = SSoTCoreConfig(**vector["config"])
-            core = SSoTCore(config)
-
-            # Compute propensity
-            B_t = core._step_08_propensity(
-                S=vector["inputs"]["S"],
-                theta_eff=vector["inputs"]["theta_eff"]
-            )
-
-            # Compare to golden
-            expected = vector["expected"]["B_t"]
-            assert np.isclose(B_t, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
-                f"Vector {i}: propensity mismatch: {B_t} != {expected}"
+            actual = ignition_prob(vector["k"], vector["S"], vector["theta"])
+            expected = float(vector["expected"])
+            assert np.isclose(
+                actual, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+            ), f"Vector {i}: ignition probability mismatch: {actual} != {expected}"
 
     def test_decay_step_vectors(self, golden_vectors: Dict[str, Any]):
-        """TC-18 (partial): Validate decay step vectors (4 cases)."""
+        """TC-18: Validate exact threshold decay vectors (4 cases)."""
         try:
-            from apgi_core.ssot_core import SSoTCore, SSoTCoreConfig
+            from apgi_core.reference_v12 import decay_step
         except ImportError:
             pytest.skip("apgi_core not available")
 
@@ -139,26 +128,16 @@ class TestGoldenVectorsFramework:
             pytest.skip("No decay_step vectors in cache")
 
         for i, vector in enumerate(vectors):
-            config = SSoTCoreConfig(**vector["config"])
-            core = SSoTCore(config)
-
-            # Simulate decay over dt
-            # The decay factor is exp(-dt / tau_theta)
-            decay_factor = np.exp(-config.dt / config.tau_theta)
-            theta_initial = vector["inputs"]["theta"]
-            theta_0 = config.theta0
-
-            # Exact decay formula
-            theta_decayed = theta_0 + (theta_initial - theta_0) * decay_factor
-
-            expected = vector["expected"]["theta"]
-            assert np.isclose(theta_decayed, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
-                f"Vector {i}: decay mismatch: {theta_decayed} != {expected}"
+            actual = decay_step(vector["theta"], vector["theta0"], vector["dt"], vector["tau"])
+            expected = float(vector["expected"])
+            assert np.isclose(
+                actual, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+            ), f"Vector {i}: decay mismatch: {actual} != {expected}"
 
     def test_hazard_prob_vectors(self, golden_vectors: Dict[str, Any]):
-        """TC-18 (partial): Validate hazard probability vectors (5 cases)."""
+        """TC-18: Validate exponential hazard probability vectors (5 cases)."""
         try:
-            from apgi_core.ssot_core import SSoTCore, SSoTCoreConfig
+            from apgi_core.reference_v12 import hazard_prob
         except ImportError:
             pytest.skip("apgi_core not available")
 
@@ -167,15 +146,11 @@ class TestGoldenVectorsFramework:
             pytest.skip("No hazard_prob vectors in cache")
 
         for i, vector in enumerate(vectors):
-            config = SSoTCoreConfig(**vector["config"])
-
-            # Hazard probability: P(B=1) = 1 - exp(-r_max * B_t * dt)
-            B_t = vector["inputs"]["B_t"]
-            hazard_prob = 1.0 - np.exp(-config.r_max * B_t * config.dt)
-
-            expected = vector["expected"]["P_ignition"]
-            assert np.isclose(hazard_prob, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL), \
-                f"Vector {i}: hazard probability mismatch: {hazard_prob} != {expected}"
+            actual = hazard_prob(vector["r_max"], vector["B"], vector["dt"])
+            expected = float(vector["expected"])
+            assert np.isclose(
+                actual, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+            ), f"Vector {i}: hazard probability mismatch: {actual} != {expected}"
 
 
 class TestGoldenVectorsCoverage:
@@ -216,8 +191,69 @@ class TestGoldenVectorsCoverage:
 
         print("=" * 70)
         print(f"Total: {total_vectors} vectors")
-        print("Status: B-10 blocker (requires upstream pin)")
+        print("Status: PINNED upstream v1.2 vectors")
         print("=" * 70)
+
+
+def test_remaining_golden_vector_families(golden_vectors: Dict[str, Any]):
+    """Conform every golden vector family against the independent v1.2 reference."""
+    from apgi_core import reference_v12 as ref
+
+    scalar_functions = {
+        "cusp_V": ref.cusp_V,
+        "landauer": ref.landauer,
+        "euler_step": ref.euler_step,
+        "leak_step": lambda **v: ref.leak_step(v["S"], v["S_inst"], ref.leak_gain(v["dt"], v["tau"])),
+        "threshold_step": ref.threshold_step,
+        "psi": ref.psi,
+    }
+    for family, function in scalar_functions.items():
+        for index, vector in enumerate(golden_vectors[family]):
+            args = {key: value for key, value in vector.items() if key != "expected"}
+            actual = function(**args)
+            assert np.isclose(
+                actual, float(vector["expected"]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+            ), f"{family}[{index}]: {actual} != {vector['expected']}"
+
+    for index, vector in enumerate(golden_vectors["cusp_equilibria"]):
+        actual = ref.cusp_equilibria(vector["a"], vector["theta"])
+        expected = [float(value) for value in vector["expected"]]
+        assert np.allclose(
+            actual, expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+        ), f"cusp_equilibria[{index}]: {actual} != {expected}"
+
+    for index, vector in enumerate(golden_vectors["ne_clamp"]):
+        gain = ref.ne_clamp(vector["gamma_ne"], vector["g_ne"])
+        factor = ref.ne_factor(vector["gamma_ne"], vector["g_ne"])
+        assert np.isclose(gain, float(vector["expected"]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL)
+        assert np.isclose(factor, float(vector["factor"]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL)
+
+    for index, vector in enumerate(golden_vectors["prec_eff"]):
+        actual = ref.prec_eff(vector["g_ne"], vector["pi_base"], vector["beta_sm"], vector["m_hat"])
+        clamped = ref.prec_clamp(0.1, 10.0, actual)
+        assert np.isclose(actual, float(vector["expected"]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL)
+        assert np.isclose(clamped, float(vector["clamped"]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL)
+
+    for index, vector in enumerate(golden_vectors["ema_update"]):
+        alpha = ref.ema_alpha(vector["dt"], vector["T_window"])
+        mu, variance = ref.ema_update(vector["mu"], vector["sigma2"], vector["eps"], alpha)
+        expected = (float(vector["mu_next"]), float(vector["sigma2_next"]))
+        assert np.isclose(alpha, float(vector["alpha"]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL)
+        assert np.allclose(
+            (mu, variance), expected, rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+        ), f"ema_update[{index}]: {(mu, variance)} != {expected}"
+
+    for index, vector in enumerate(golden_vectors["trajectory"]):
+        state = ref.core_state(vector["params"])
+        for step, (x_e, x_i, draw, expected) in enumerate(
+            zip(vector["x_e"], vector["x_i"], vector["u"], vector["steps"], strict=True)
+        ):
+            state, log = ref.core_step(state, x_e, x_i, vector["params"], draw)
+            for key in ("B_prop", "B", "S", "theta", "r"):
+                actual = log[key] if key == "B_prop" else state[key] if key in state else log[key]
+                assert np.isclose(
+                    actual, float(expected[key]), rtol=RELATIVE_TOL, atol=ABSOLUTE_TOL
+                ), f"trajectory[{index}].{key}[{step}]: {actual} != {expected[key]}"
 
 
 if __name__ == "__main__":

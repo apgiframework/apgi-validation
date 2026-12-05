@@ -130,12 +130,12 @@ class TestCLIArgumentParsing:
         assert result.exit_code != 0 or "dt" in result.output.lower() or "error" in result.output.lower()
 
     def test_large_dt_warning(self):
-        """Test warning for large dt values."""
+        """The v1.2 step-rule rejects dt values that exceed its stability bound."""
         runner = CliRunner()
         result = runner.invoke(cli, ["formal-model", "--dt", "2.0"])
 
-        assert result.exit_code == 0
-        assert "may reduce simulation accuracy" in result.output
+        assert result.exit_code != 0
+        assert "dt" in result.output.lower() or "step" in result.output.lower()
 
     def test_invalid_output_file(self):
         """Test invalid output file extension."""
@@ -176,7 +176,7 @@ class TestMainExecutionFlow:
         params_path = Path(__file__).parent.parent / params_file
         try:
             with open(params_path, "w", encoding="utf-8") as f:
-                json.dump({"tau_S": 0.5, "alpha": 5.0}, f)
+                json.dump({"tau_S": 0.5, "gamma_sig": 5.0}, f)
 
             result = runner.invoke(
                 cli,
@@ -189,8 +189,8 @@ class TestMainExecutionFlow:
             if params_path.exists():
                 os.remove(params_path)
 
-    def test_module_loading_error_handling(self):
-        """Test error handling when modules fail to load."""
+    def test_v12_formal_model_runs_without_legacy_module_loader(self):
+        """The v1.2 CLI runs its canonical core directly, without legacy loading."""
         runner = CliRunner()
 
         # Test with a non-existent module file to trigger module loading error
@@ -199,8 +199,9 @@ class TestMainExecutionFlow:
 
             result = runner.invoke(cli, ["formal-model", "--simulation-steps", "5"])
 
-            # Should fail when module can't be loaded
-            assert result.exit_code != 0 or "not found" in result.output.lower() or "error" in result.output.lower()
+            assert result.exit_code == 0
+            assert "APGI v1.2" in result.output
+            mock_get.assert_not_called()
 
     def test_parameter_validation_error(self):
         """Test parameter validation error handling."""

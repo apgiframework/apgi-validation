@@ -2649,9 +2649,15 @@ def run_analysis():
         with torch.no_grad():
             for _ in range(10):
                 diagnostics = network.step(torch.randn(2, 8), torch.randn(2, 8))
-        return {"status": "completed", "variant": "entropy extension", "steps": 10,
-                "diagnostics": {key: value.detach().cpu().tolist() if torch.is_tensor(value) else str(value)
-                                for key, value in diagnostics.items()}}
+        return {
+            "status": "completed",
+            "variant": "entropy extension",
+            "steps": 10,
+            "diagnostics": {
+                key: value.detach().cpu().tolist() if torch.is_tensor(value) else str(value)
+                for key, value in diagnostics.items()
+            },
+        }
 
 
 def main() -> None:

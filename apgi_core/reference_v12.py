@@ -4,6 +4,7 @@ Each function names its equation ID (specification/equations.json) and the
 Lean theorem(s) its twin property test checks it against. These are the
 reference realisations; the Protocol 1-8 code should be tested against them.
 """
+
 from __future__ import annotations
 
 import math
@@ -188,8 +189,16 @@ def ema_update(mu: float, sigma2: float, eps: float, alpha: float) -> tuple[floa
     return (1.0 - alpha) * mu + alpha * eps, (1.0 - alpha) * sigma2 + alpha * (eps - mu) ** 2
 
 
-def theta_eff(theta: float, gamma_ne: float = 0.0, g_ne: float = 1.0, kappa_up: float = 0.0,
-              lower_ignited: bool = False, r: float = 0.0, beta_5ht: float = 0.0, u: float = 0.0) -> float:
+def theta_eff(
+    theta: float,
+    gamma_ne: float = 0.0,
+    g_ne: float = 1.0,
+    kappa_up: float = 0.0,
+    lower_ignited: bool = False,
+    r: float = 0.0,
+    beta_5ht: float = 0.0,
+    u: float = 0.0,
+) -> float:
     """EQ-THEFF-1 (read-out only, never written back to θ):
     θ_eff = θ·(1 + γ_NE·g_NE)·(1 − κ_up·1[lower ignited]) + r(t) + β_5HT − u(t), g_NE after EQ-NE-1."""
     gate = 1.0 - kappa_up * (1.0 if lower_ignited else 0.0)
@@ -218,20 +227,58 @@ def sigmoid(x: float) -> float:
 # Canonical defaults of the minimal core (SSOT §6; CFG-CORE). Fitted quantities
 # carry placeholders chosen only so the loop runs; they are not adopted values.
 CORE_DEFAULTS = dict(
-    dt=0.01, tau_S=0.3, theta0=0.35, tau_theta=20.0, theta_floor=THETA_FLOOR,
-    eta_theta=0.0, delta_reset=0.0, rho_retain=0.3, gamma_sig=5.0, r_max=1.0,
-    c1=0.0, c2=0.0, v1=0.0, v2=0.0, g_ach=1.0, g_ne=1.0, gamma_ne=0.0,
-    beta_da=0.0, beta_5ht=0.0, kappa_up=0.0, u_urg=0.0,
-    tau_ref=0.3, delta_ref=0.0, pi_min=0.1, pi_max=10.0, pi_bar_e=1.0, pi_bar_i=1.0,
-    eta_pred_e=0.0, eta_pred_i=0.0, T_e=5.0, T_i=10.0, eps_stab=EPS_STAB,
+    dt=0.01,
+    tau_S=0.3,
+    theta0=0.35,
+    tau_theta=20.0,
+    theta_floor=THETA_FLOOR,
+    eta_theta=0.0,
+    delta_reset=0.0,
+    rho_retain=0.3,
+    gamma_sig=5.0,
+    r_max=1.0,
+    c1=0.0,
+    c2=0.0,
+    v1=0.0,
+    v2=0.0,
+    g_ach=1.0,
+    g_ne=1.0,
+    gamma_ne=0.0,
+    beta_da=0.0,
+    beta_5ht=0.0,
+    kappa_up=0.0,
+    u_urg=0.0,
+    tau_ref=0.3,
+    delta_ref=0.0,
+    pi_min=0.1,
+    pi_max=10.0,
+    pi_bar_e=1.0,
+    pi_bar_i=1.0,
+    eta_pred_e=0.0,
+    eta_pred_i=0.0,
+    T_e=5.0,
+    T_i=10.0,
+    eps_stab=EPS_STAB,
 )
 
 
 def core_state(p: dict | None = None) -> dict:
     """Initial state: μ(0) = 0, Σ(0) = 1 (EQ-EMA-1/2), θ = θ₀, S = 0, empty reference windows."""
     p = {**CORE_DEFAULTS, **(p or {})}
-    return dict(S=0.0, theta=p["theta0"], r=0.0, B_prev=0, xhat_e=0.0, xhat_i=0.0,
-                mu_e=0.0, s2_e=1.0, mu_i=0.0, s2_i=1.0, ref_e=[], ref_i=[])
+    return dict(
+        S=0.0,
+        theta=p["theta0"],
+        r=0.0,
+        B_prev=0,
+        xhat_e=0.0,
+        xhat_i=0.0,
+        mu_e=0.0,
+        s2_e=1.0,
+        mu_i=0.0,
+        s2_i=1.0,
+        ref_e=[],
+        ref_i=[],
+    )
 
 
 def _ref_stats(window: list) -> tuple[float, float]:
@@ -287,42 +334,60 @@ def core_step(state: dict, x_e: float, x_i: float, p: dict | None = None, u: flo
 def _core_step(state: dict, x_e: float, x_i: float, p: dict | None, u: float) -> tuple[dict, dict]:
     p = {**CORE_DEFAULTS, **(p or {})}
     s = {**state, "ref_e": list(state["ref_e"]), "ref_i": list(state["ref_i"])}
-    eps_e, eps_i = x_e - s["xhat_e"], x_i - s["xhat_i"]                                   # 2
-    (me, se), (mi, si) = _ref_stats(s["ref_e"]), _ref_stats(s["ref_i"])                   # 3
+    eps_e, eps_i = x_e - s["xhat_e"], x_i - s["xhat_i"]  # 2
+    (me, se), (mi, si) = _ref_stats(s["ref_e"]), _ref_stats(s["ref_i"])  # 3
     z_e, z_i = standardize(eps_e, me, se, p["eps_stab"]), standardize(eps_i, mi, si, p["eps_stab"])
-    pi_e = prec_clamp(p["pi_min"], p["pi_max"], 1.0 / (s["s2_e"] + p["eps_stab"]))        # 4
+    pi_e = prec_clamp(p["pi_min"], p["pi_max"], 1.0 / (s["s2_e"] + p["eps_stab"]))  # 4
     pi_i = prec_clamp(p["pi_min"], p["pi_max"], 1.0 / (s["s2_i"] + p["eps_stab"]))
-    g_ne = ne_clamp(p["gamma_ne"], p["g_ne"]) if p["gamma_ne"] else p["g_ne"]             # 5
+    g_ne = ne_clamp(p["gamma_ne"], p["g_ne"]) if p["gamma_ne"] else p["g_ne"]  # 5
     pi_e_eff = prec_clamp(p["pi_min"], p["pi_max"], p["g_ach"] * pi_e)
     pi_i_eff = prec_clamp(p["pi_min"], p["pi_max"], g_ne * pi_i)
     z_i_eff = z_i + p["beta_da"]
     s_inst = drive(prec_rel(pi_e_eff, p["pi_bar_e"]), z_e, prec_rel(pi_i_eff, p["pi_bar_i"]), z_i_eff)  # 6
     th_eff = theta_eff(s["theta"], p["gamma_ne"], g_ne, p["kappa_up"], False, s["r"], p["beta_5ht"], p["u_urg"])  # 7
-    b_prop = ignition_prob(p["gamma_sig"], s["S"], th_eff)                                # 8 (existing S)
-    B = int(u < hazard_prob(p["r_max"], b_prop, p["dt"]))                                 # 9
-    C = p["c1"] * s["S"] + p["c2"] * s["B_prev"]                                          # 10
+    b_prop = ignition_prob(p["gamma_sig"], s["S"], th_eff)  # 8 (existing S)
+    B = int(u < hazard_prob(p["r_max"], b_prop, p["dt"]))  # 9
+    C = p["c1"] * s["S"] + p["c2"] * s["B_prev"]  # 10
     V = p["v1"] * abs(z_e) + p["v2"] * abs(z_i_eff)
-    s["theta"] = threshold_step(s["theta"], p["theta0"], p["eta_theta"], C, V, p["delta_reset"], B,
-                                p["dt"], p["tau_theta"], p["theta_floor"])
-    s["r"] = refractory_step(s["r"], B, p["dt"], p["tau_ref"], p["delta_ref"])          # 11
-    s["S"] = reset(s["S"], B, p["rho_retain"])                                            # 12
-    s["S"] = leak_step(s["S"], s_inst, leak_gain(p["dt"], p["tau_S"]))                    # 13
-    a_e, a_i = ema_alpha(p["dt"], p["T_e"]), ema_alpha(p["dt"], p["T_i"])                 # 14
+    s["theta"] = threshold_step(
+        s["theta"], p["theta0"], p["eta_theta"], C, V, p["delta_reset"], B, p["dt"], p["tau_theta"], p["theta_floor"]
+    )
+    s["r"] = refractory_step(s["r"], B, p["dt"], p["tau_ref"], p["delta_ref"])  # 11
+    s["S"] = reset(s["S"], B, p["rho_retain"])  # 12
+    s["S"] = leak_step(s["S"], s_inst, leak_gain(p["dt"], p["tau_S"]))  # 13
+    a_e, a_i = ema_alpha(p["dt"], p["T_e"]), ema_alpha(p["dt"], p["T_i"])  # 14
     s["mu_e"], s["s2_e"] = ema_update(s["mu_e"], s["s2_e"], eps_e, a_e)
     s["mu_i"], s["s2_i"] = ema_update(s["mu_i"], s["s2_i"], eps_i, a_i)
     for key, eps, T in (("ref_e", eps_e, p["T_e"]), ("ref_i", eps_i, p["T_i"])):
         s[key].append(eps)
-        del s[key][:-max(2, round(T / p["dt"]))]
+        del s[key][: -max(2, round(T / p["dt"]))]
     s["xhat_e"] += p["eta_pred_e"] * pi_e * eps_e
     s["xhat_i"] += p["eta_pred_i"] * pi_i * eps_i
-    s["B_prev"] = B                                                                       # 15
-    raw = (1.0 / (state["s2_e"] + p["eps_stab"]), 1.0 / (state["s2_i"] + p["eps_stab"]),
-           p["g_ach"] * pi_e, g_ne * pi_i)
+    s["B_prev"] = B  # 15
+    raw = (1.0 / (state["s2_e"] + p["eps_stab"]), 1.0 / (state["s2_i"] + p["eps_stab"]), p["g_ach"] * pi_e, g_ne * pi_i)
     clamped = tuple(not (p["pi_min"] <= x <= p["pi_max"]) for x in raw)
-    log = dict(clamp_pi=any(clamped), clamp_ne=g_ne != p["g_ne"],
-               eps_e=eps_e, eps_i=eps_i, z_e=z_e, z_i=z_i, z_i_eff=z_i_eff, pi_e=pi_e, pi_i=pi_i,
-               pi_e_eff=pi_e_eff, pi_i_eff=pi_i_eff, g_ne=g_ne, S_inst=s_inst, theta_eff=th_eff,
-               B_prop=b_prop, B=B, C=C, V=V, S_decided=state["S"], theta_decided=state["theta"])
+    log = dict(
+        clamp_pi=any(clamped),
+        clamp_ne=g_ne != p["g_ne"],
+        eps_e=eps_e,
+        eps_i=eps_i,
+        z_e=z_e,
+        z_i=z_i,
+        z_i_eff=z_i_eff,
+        pi_e=pi_e,
+        pi_i=pi_i,
+        pi_e_eff=pi_e_eff,
+        pi_i_eff=pi_i_eff,
+        g_ne=g_ne,
+        S_inst=s_inst,
+        theta_eff=th_eff,
+        B_prop=b_prop,
+        B=B,
+        C=C,
+        V=V,
+        S_decided=state["S"],
+        theta_decided=state["theta"],
+    )
     return s, log
 
 
@@ -333,9 +398,11 @@ def clamp_report(logs) -> dict:
     n = len(logs)
     if n == 0:
         return {"steps": 0, "precision_clamped_fraction": 0.0, "ne_clamped_fraction": 0.0}
-    return {"steps": n,
-            "precision_clamped_fraction": sum(bool(l["clamp_pi"]) for l in logs) / n,
-            "ne_clamped_fraction": sum(bool(l["clamp_ne"]) for l in logs) / n}
+    return {
+        "steps": n,
+        "precision_clamped_fraction": sum(bool(l["clamp_pi"]) for l in logs) / n,
+        "ne_clamped_fraction": sum(bool(l["clamp_ne"]) for l in logs) / n,
+    }
 
 
 def run_core(x_e, x_i, u, p: dict | None = None) -> tuple[dict, list[dict], dict]:
@@ -467,7 +534,7 @@ def norm_gains(pe: float, pi: float) -> tuple[float, float]:
 
 def geo_timescale(level: int, tau0: float = 0.05, k: float = 133.0) -> float:
     """EQ-GEO-1: τ_ℓ = τ₀·k^ℓ (analytic sampling points only, R9)."""
-    return tau0 * k ** level
+    return tau0 * k**level
 
 
 def gradient_timescale(h: float, tau_min: float, tau_max: float) -> float:
@@ -487,7 +554,7 @@ def prec_ode_rate(pi_l, eps_l, pi_up, z_down, tau_pi, alpha_pi, c_down, c_up, ga
 
 def loop_gain(c_down: float, c_up: float, tau_pi: float, gamma_psi: float) -> float:
     """EQ-LOOP-1: (C_down·τ_Π)·(C_up·τ_Π)·γ_ψ² (design heuristic: < 1)."""
-    return (c_down * tau_pi) * (c_up * tau_pi) * gamma_psi ** 2
+    return (c_down * tau_pi) * (c_up * tau_pi) * gamma_psi**2
 
 
 def psi_excess(z: float, a_plus, a_minus, g_plus, g_minus, m_psi: float) -> float:
@@ -513,8 +580,16 @@ def ms_integrated(weights, prec, gammas, G, w_res: float = 0.0, s_res: float = 0
     return sum(w * p * g * gl for w, p, g, gl in zip(weights, prec, gammas, G)) + w_res * s_res
 
 
-def ms_level_input(z: float, psi_on: bool = False, a_plus: float = 1.0, a_minus: float = 1.0, g_plus: float = 1.0,
-                   g_minus: float = 1.0, m_psi: float = 0.0, m0: float = M0) -> float:
+def ms_level_input(
+    z: float,
+    psi_on: bool = False,
+    a_plus: float = 1.0,
+    a_minus: float = 1.0,
+    g_plus: float = 1.0,
+    g_minus: float = 1.0,
+    m_psi: float = 0.0,
+    m0: float = M0,
+) -> float:
     """EQ-MS-5 level input a_ℓ: |Ψ(z_ℓ)|_ex when Ψ is on, |z_ℓ|_ex when off (F53, round 89)."""
     if psi_on:
         return psi_excess(z, a_plus, a_minus, g_plus, g_minus, m_psi)

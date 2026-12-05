@@ -655,8 +655,7 @@ def formal_model(
             save_path = _validate_output_path(output_file, allowed_dirs=["results"])
             if save_path.suffix not in (".csv", ".json"):
                 raise ValueError("v1.2 output must be .csv or .json")
-        model = run_demo(steps=simulation_steps if simulation_steps is not None else 1000,
-                         params=overrides)
+        model = run_demo(steps=simulation_steps if simulation_steps is not None else 1000, params=overrides)
         report = model.report()
         console.print(Panel.fit("APGI v1.2 — OP-V12 design simulation", style="bold blue"))
         console.print(report)
@@ -670,6 +669,7 @@ def formal_model(
             console.print(f"Results saved to {save_path}")
         if plot:
             import matplotlib.pyplot as plt
+
             frame = pd.DataFrame(model.logs)
             fig, axes = plt.subplots(3, 1, figsize=(10, 8))
             for ax, field in zip(axes, ("S", "theta", "B")):

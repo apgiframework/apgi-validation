@@ -21,12 +21,13 @@ Author: APGI Framework
 Date: 2026-12-04
 """
 
-import json
 import hashlib
+import json
 import logging
+import re
 import sys
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -59,35 +60,30 @@ def fetch_golden_vectors_from_github(
     Returns:
         File content as bytes, or None if fetch fails
     """
-    # Convert GitHub SSH/HTTPS URL to raw.githubusercontent.com
-    if "github.com" in registry_url:
-        # Extract owner/repo from URL
-        # Handles both:
-        #   https://github.com/owner/repo.git
-        #   git@github.com:owner/repo.git
-        parts = registry_url.replace("git@github.com:", "").replace(".git", "").split("/")
-        if len(parts) >= 2:
-            owner, repo = parts[-2], parts[-1]
-        else:
-            logger.error(f"Could not parse GitHub URL: {registry_url}")
-            return None
+    # Only permit the canonical upstream host and immutable full commit pins.
+    # The registry URL is part of a checked-in lock file, but still validate it
+    # before passing a URL to urllib (Bandit B310).
+    if registry_url.rstrip("/").removesuffix(".git") != "https://github.com/apgiframework/apgi-lean":
+        logger.error("Unsupported registry URL")
+        return None
+    if not re.fullmatch(r"[0-9a-f]{40}", registry_commit):
+        logger.error("Registry commit must be a full 40-character SHA")
+        return None
+    if source_path != "verification/python/golden_vectors.json":
+        logger.error("Unsupported golden-vector source path")
+        return None
 
-        raw_url = (
-            f"https://raw.githubusercontent.com/{owner}/{repo}/{registry_commit}/{source_path}"
-        )
+    raw_url = "https://raw.githubusercontent.com/apgiframework/apgi-lean/" f"{registry_commit}/{source_path}"
+    logger.info("Fetching pinned upstream golden vectors")
+    try:
+        import urllib.request
 
-        logger.info(f"Fetching from: {raw_url}")
-
-        try:
-            import urllib.request
-
-            with urllib.request.urlopen(raw_url, timeout=30) as response:
-                return response.read()
-        except Exception as e:
-            logger.error(f"Failed to fetch: {e}")
-            return None
-    else:
-        logger.error(f"Unsupported repository URL: {registry_url}")
+        with urllib.request.urlopen(
+            raw_url, timeout=30
+        ) as response:  # nosec B310: fixed host, validated commit and path
+            return response.read()
+    except Exception as e:
+        logger.error("Failed to fetch pinned golden vectors: %s", e)
         return None
 
 
@@ -127,11 +123,26 @@ def verify_cache(cache_path: Path) -> bool:
         with open(cache_path) as f:
             vectors = json.load(f)
 
-        # Basic validation
+        # Verify all pinned families and vector count are present.
         assert isinstance(vectors, dict), "Vectors must be a dictionary"
-        assert "families" in vectors or any(
-            k in vectors for k in ["ignition_prob", "cusp_V", "decay_step"]
-        ), "Vectors must contain expected families"
+        family_names = {
+            "ignition_prob",
+            "cusp_V",
+            "cusp_equilibria",
+            "landauer",
+            "euler_step",
+            "decay_step",
+            "hazard_prob",
+            "leak_step",
+            "ne_clamp",
+            "threshold_step",
+            "psi",
+            "prec_eff",
+            "ema_update",
+            "trajectory",
+        }
+        assert family_names <= vectors.keys(), "Vectors are missing required families"
+        assert sum(len(vectors[name]) for name in family_names) == 57, "Expected 57 vectors"
 
         logger.info(f"Cache validation passed: {cache_path}")
         return True
@@ -160,21 +171,15 @@ def main():
         logger.error(str(e))
         return 1
 
-    # Check status
-    if lock.get("status") == "AWAITING_UPSTREAM_PIN":
-        logger.warning(
-            f"Lock file status: AWAITING_UPSTREAM_PIN\n"
-            f"This is a placeholder. The actual apgi-lean commit hash must be pinned\n"
-            f"when the upstream v1.2 release is finalized.\n"
-            f"Current placeholder commit: {lock['specification']['registry_commit']}"
-        )
-        logger.info("Skipping fetch (B-10 blocker: upstream pin required)")
-        return 0
+    if lock.get("status") != "PINNED":
+        logger.error("Golden-vector registry lock is not pinned; refusing to report success")
+        return 1
 
     registry_url = lock["specification"]["registry_url"]
     registry_commit = lock["specification"]["registry_commit"]
     source_path = lock["golden_vectors"]["source"]
     cache_path = repo_root / lock["golden_vectors"]["cache_location"]
+    expected_sha256 = lock["golden_vectors"]["sha256"]
 
     logger.info(f"Registry URL: {registry_url}")
     logger.info(f"Commit: {registry_commit}")
@@ -186,6 +191,11 @@ def main():
 
     if not content:
         logger.error("Failed to fetch golden vectors")
+        return 1
+
+    actual_sha256 = hashlib.sha256(content).hexdigest()
+    if actual_sha256 != expected_sha256:
+        logger.error("Golden-vector SHA-256 mismatch: expected %s, received %s", expected_sha256, actual_sha256)
         return 1
 
     # Cache vectors

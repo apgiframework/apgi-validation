@@ -2,11 +2,12 @@
   "version": "1.2.0",
   "specification": {
     "registry_url": "https://github.com/apgiframework/apgi-lean.git",
-    "registry_commit": "PLACEHOLDER_COMMIT_HASH",
-    "registry_note": "To be pinned when apgi-lean v1.2 release is finalized"
+    "registry_commit": "dd662cc5d7cbdb91909a54c8346617c157b3a978",
+    "registry_note": "Immutable upstream commit containing the APGI v1.2 release vectors"
   },
   "golden_vectors": {
-    "source": "apgi-lean/specification/golden_vectors.json",
+    "source": "verification/python/golden_vectors.json",
+    "sha256": "a1b12ce04ea7c8122987492ad1854b8d6a45ef4b7f7a777a16450bcccf310ecb",
     "families": 14,
     "count": 57,
     "families_list": [
@@ -32,10 +33,7 @@
     },
     "cache_location": "tests/golden_vectors_cache/golden_vectors.json"
   },
-  "blockers": {
-    "B-10": "Golden vectors must be pinned from upstream apgi-lean/specification",
-    "B-18": "All 57 reference vectors must pass with 50-digit precision"
-  },
-  "pinned_at": "2026-12-04",
-  "status": "AWAITING_UPSTREAM_PIN"
+  "blockers": {},
+  "pinned_at": "2026-12-05",
+  "status": "PINNED"
 }

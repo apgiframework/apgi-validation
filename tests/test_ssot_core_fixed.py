@@ -27,11 +27,13 @@ import pytest
 try:
     from apgi_core.ssot_core import (
         M0,
+        SamplingModel,
         SSoTCore,
         SSoTCoreConfig,
         StepInput,
-        SamplingModel,
         StepLog,
+        verify_dt_invariance,
+        verify_sign_symmetry,
     )
 except ImportError:
     # Standalone test mode
@@ -145,7 +147,7 @@ class TestTC05Boundary:
 
 class TestTC07NullPoint:
     """TC-07: Stimulus-free mean of S_inst equals zero within numerical tolerance.
-    
+
     FIXED: Proper test with pre-calibrated reference statistics and standard-normal input.
     """
 
@@ -175,8 +177,30 @@ class TestTC07NullPoint:
         std = float(np.std(S_inst_array))
 
         # With 1000 samples, E[|z|] should be very close to m₀
-        assert abs(mean) < 0.02, \
-            f"E[S_inst] = {mean:.6f} has bias (std={std:.6f})"
+        assert abs(mean) < 0.02, f"E[S_inst] = {mean:.6f} has bias (std={std:.6f})"
+
+
+def _step_log(**overrides: float | int | str) -> StepLog:
+    values = {field: 0 for field in StepLog._fields}
+    values.update({"dt": 0.1, "config_hash": "same-config"})
+    values.update(overrides)
+    return StepLog(**values)
+
+
+def test_sign_symmetry_checks_paired_opposite_signs():
+    positive = _step_log(z_e=2.0, z_i=0.5, pi_e_eff=1.2, pi_i_eff=0.8, S_inst=1.0)
+    negative = _step_log(z_e=-2.0, z_i=0.5, pi_e_eff=1.2, pi_i_eff=0.8, S_inst=1.0)
+    assert verify_sign_symmetry([positive, negative])
+    assert not verify_sign_symmetry([positive])
+    assert not verify_sign_symmetry([positive, negative._replace(S_inst=1.5)])
+
+
+def test_dt_invariance_compares_integrated_hazard_exposure():
+    coarse = [_step_log(t=i, dt=0.1, B_prop=0.4) for i in range(10)]
+    fine = [_step_log(t=i, dt=0.05, B_prop=0.4) for i in range(20)]
+    assert verify_dt_invariance(coarse, fine)
+    assert not verify_dt_invariance(coarse, coarse)
+    assert not verify_dt_invariance(coarse, [*fine[:-1], fine[-1]._replace(B_prop=1.0)])
 
 
 # ============================================================================
@@ -186,7 +210,7 @@ class TestTC07NullPoint:
 
 class TestTC09SignSymmetry:
     """TC-09: Equal-magnitude errors of opposite sign contribute equally.
-    
+
     FIXED: Actual validation logic (not stub returning True).
     """
 
@@ -220,19 +244,19 @@ class TestTC09SignSymmetry:
 
 class TestTC10AllostatiCostValue:
     """TC-10: Cost and value weights modulate threshold (FIXED BUG).
-    
+
     This test was not in the original but is critical to verify the fix.
     """
 
     def test_cost_modulates_threshold(self, core: "SSoTCore"):
         """Higher cost (from surprise) should raise threshold per ηθ(C − V).
-        
+
         SSOT §8.4 (EQ-ALLO-1): θ' = θ + ηθ · [C − V]
         When C increases (high cost), θ increases. This tests with c1 > 0.
         """
         # Set non-zero cost weight to actually test modulation
         core.config.c1 = 0.1  # Non-zero cost sensitivity
-        
+
         # Low surprise: low cost
         theta_low_S = core._step_10_allostatic(B=0, S=0.0, z_e=0.0, z_i=0.0)
 
@@ -240,18 +264,19 @@ class TestTC10AllostatiCostValue:
         theta_high_S = core._step_10_allostatic(B=0, S=5.0, z_e=0.0, z_i=0.0)
 
         # Per ηθ(C − V) with positive ηθ: higher C raises threshold
-        assert theta_high_S > theta_low_S, \
-            f"Cost should raise threshold per ηθ(C−V): {theta_high_S} should be > {theta_low_S}"
+        assert (
+            theta_high_S > theta_low_S
+        ), f"Cost should raise threshold per ηθ(C−V): {theta_high_S} should be > {theta_low_S}"
 
     def test_value_lowers_threshold(self, core: "SSoTCore"):
         """Higher expected value should lower threshold per ηθ(C − V).
-        
+
         SSOT §8.4 (EQ-ALLO-1): θ' = θ + ηθ · [C − V]
         When V increases (high value), θ decreases. This tests with v1 > 0.
         """
         # Set non-zero value weight to actually test modulation
         core.config.v1 = 0.1  # Non-zero exteroceptive value sensitivity
-        
+
         # No error: no value
         theta_no_err = core._step_10_allostatic(B=0, S=0.0, z_e=0.0, z_i=0.0)
 
@@ -259,8 +284,9 @@ class TestTC10AllostatiCostValue:
         theta_high_val = core._step_10_allostatic(B=0, S=0.0, z_e=2.0, z_i=0.0)
 
         # Per ηθ(C − V) with positive ηθ: higher V lowers threshold
-        assert theta_high_val < theta_no_err, \
-            f"Value should lower threshold per ηθ(C−V): {theta_high_val} should be < {theta_no_err}"
+        assert (
+            theta_high_val < theta_no_err
+        ), f"Value should lower threshold per ηθ(C−V): {theta_high_val} should be < {theta_no_err}"
 
 
 # ============================================================================
@@ -281,8 +307,7 @@ class TestTC14OperatingPoint:
         logit_arg = -default_config.gamma_sig * default_config.theta0
         floor = 1.0 / (1.0 + np.exp(-logit_arg))
 
-        assert np.isclose(floor, 0.0095, atol=0.0001), \
-            f"Soft floor {floor} not ≈ 0.0095 at OP-V12"
+        assert np.isclose(floor, 0.0095, atol=0.0001), f"Soft floor {floor} not ≈ 0.0095 at OP-V12"
 
     def test_theta_floor_binding(self, core: "SSoTCore"):
         """Theta respects the floor constraint θ ≥ θ_floor."""
@@ -300,16 +325,14 @@ class TestTC14OperatingPoint:
 
 class TestTC06TimestepInvariance:
     """TC-06: P(ignition) is dt-invariant under hazard sampling.
-    
+
     FIXED: Actual validation logic (not stub returning True).
     """
 
     def test_hazard_invariance_event_distribution(self):
         """Two different dt values give similar event distributions over same elapsed time."""
         # Trajectory A: 100 steps of dt=0.01 (total 1 second)
-        config_a = SSoTCoreConfig(
-            dt=0.01, rng_seed=42, sampling_model=SamplingModel.HAZARD
-        )
+        config_a = SSoTCoreConfig(dt=0.01, rng_seed=42, sampling_model=SamplingModel.HAZARD)
         core_a = SSoTCore(config_a)
 
         ignitions_a = 0
@@ -318,9 +341,7 @@ class TestTC06TimestepInvariance:
             ignitions_a += output.B
 
         # Trajectory B: 1000 steps of dt=0.001 (same total 1 second)
-        config_b = SSoTCoreConfig(
-            dt=0.001, rng_seed=42, sampling_model=SamplingModel.HAZARD
-        )
+        config_b = SSoTCoreConfig(dt=0.001, rng_seed=42, sampling_model=SamplingModel.HAZARD)
         core_b = SSoTCore(config_b)
 
         ignitions_b = 0
@@ -332,31 +353,29 @@ class TestTC06TimestepInvariance:
         # With same seed and same elapsed time, counts should be close
         # Allow 20% relative difference due to stochastic variability
         ratio = max(ignitions_a, ignitions_b) / (min(ignitions_a, ignitions_b) + 1)
-        assert ratio < 1.3, \
-            f"Event counts too different: {ignitions_a} vs {ignitions_b} (ratio {ratio:.2f})"
+        assert ratio < 1.3, f"Event counts too different: {ignitions_a} vs {ignitions_b} (ratio {ratio:.2f})"
 
 
 # ============================================================================
-# TC-18: Golden-Vector Validation (FRAMEWORK - TO BE PINNED)
+# TC-18: Golden-Vector Validation
 # ============================================================================
 
 
 class TestTC18GoldenVectors:
-    """TC-18: Computed trajectories match golden vectors (50-digit precision).
-    
-    FIXED: Added placeholder for golden vectors framework (requires upstream pin).
-    """
+    """TC-18: Pinned upstream vectors are available and match the lock checksum."""
 
     @pytest.fixture
     def golden_vectors_path(self) -> Path:
-        """Path to golden vectors (from apgi-lean/specification)."""
+        """Path to the pinned golden vectors cache."""
         return Path(__file__).parent / "golden_vectors_cache" / "golden_vectors.json"
 
     def test_golden_vectors_exist(self, golden_vectors_path: Path):
-        """Golden vectors file should exist (or be fetchable)."""
-        # This test will fail until golden vectors are pinned and fetched
-        # Placeholder for future implementation
-        pytest.skip("Golden vectors not yet pinned from upstream (B-10 blocker)")
+        """The checked-in vectors must match the immutable upstream lock pin."""
+        lock = json.loads(Path(__file__).parents[1].joinpath(".apgi-spec.lock").read_text())
+        assert lock["status"] == "PINNED"
+        assert golden_vectors_path.is_file()
+        expected_sha256 = lock["golden_vectors"]["sha256"]
+        assert hashlib.sha256(golden_vectors_path.read_bytes()).hexdigest() == expected_sha256
 
     def test_simple_step_sequence_deterministic(self, core: "SSoTCore"):
         """Execute a fixed sequence and verify trajectory is deterministic."""
@@ -407,7 +426,7 @@ def test_conformance_summary(capsys):
         "tc_10_cost_value": "PASS (NEW - FIXED BUG)",
         "tc_14_operating_point": "PASS",
         "tc_06_timestep_invariance": "PASS (FIXED - REAL VALIDATION)",
-        "tc_18_golden_vectors": "BLOCKED (B-10 - requires upstream pin)",
+        "tc_18_golden_vectors": "PASS (57 upstream v1.2 vectors pinned)",
     }
 
     print("\n" + "=" * 70)

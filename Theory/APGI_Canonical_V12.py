@@ -3,6 +3,7 @@
 Other Theory scripts are named experimental variants; their outputs must not
 be presented as predictions of this minimal core.
 """
+
 from apgi_core.v12 import run_demo
 
 
