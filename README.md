@@ -143,11 +143,11 @@ All theory modules can be run independently or through the unified CLI in `main.
 
 ---
 
-## Protocol Specification (v1.1.0)
+## Protocol Specification (v1.2.0)
 
 `protocols/` holds the eight registered experimental protocols (Protocol 0–7) at
-specification release **1.1.0**, byte-identical to the copy in
-[apgi-framework](https://github.com/apgiframework/apgi-framework/tree/main/protocols).
+specification release **1.2.0**, adapted from the owner-supplied v1.2 protocol copies.
+See [migration notes](docs/MIGRATION_V12.md) for runtime scope and provenance.
 `protocols/CHANGELOG.md` lists every change from 1.0 and the source-lock
 requirements that remain open; `protocols/MANIFEST.json` pins each file's SHA-256.
 
@@ -169,7 +169,7 @@ membership and manifest checksums); CI runs the same check:
 make protocols-check   # python3 scripts/validate_protocols.py
 ```
 
-Rules the validation code follows under 1.1.0:
+Rules the validation code follows under 1.2.0:
 
 - **Three-way verdicts.** Each registered prediction is CONFIRMED, FALSIFIED or
   INDETERMINATE (`utils.protocol_loader.classify_prediction`). A failure to confirm
@@ -348,7 +348,7 @@ apgi-validation/
 │   ├── cache_manager.py       # Cache governance
 │   ├── data_protection.py     # Data protection workflows
 │   └── ...
-├── protocols/                 # Protocol specification release 1.1.0 (JSON + schema)
+├── protocols/                 # Protocol specification release 1.2.0 (JSON + schema)
 ├── scripts/                   # validate_protocols.py
 ├── config/                    # Configuration files
 ├── data_repository/           # Data storage

@@ -589,3 +589,10 @@ xarray-einstats==0.9.1
     # via arviz
 zipp==4.1.0
     # via importlib-metadata
+
+et-xmlfile==2.0.0
+    # via openpyxl
+fooof==1.1.1
+    # via -r requirements-protocols.txt
+openpyxl==3.1.5
+    # via -r requirements.txt

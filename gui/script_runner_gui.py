@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import logging
+import queue
 import os
 import re
 import sys
@@ -34,6 +35,8 @@ class ScriptRunnerGUI:
 
     def __init__(self, root):
         self.root = root
+        self._ui_queue = queue.SimpleQueue()
+        self._schedule_ui(50, self._drain_ui_queue)
         self.root.title("APGI Theory Framework - Scientific Instrument Interface")
         self.root.geometry("1200x850")
         self.root.minsize(900, 650)
@@ -57,6 +60,21 @@ class ScriptRunnerGUI:
         self._bind_shortcuts()
         self.setup_ui()
         self.log_message(f"Instrument initialized. Loaded {len(self.protocols)} theory scripts.")
+
+    def _schedule_ui(self, delay, callback):
+        """Only the Tk owner thread may register callbacks (including after)."""
+        if threading.current_thread() is threading.main_thread():
+            return self.root.after(delay, callback)
+        self._ui_queue.put(callback)
+
+    def _drain_ui_queue(self):
+        try:
+            while True:
+                callback = self._ui_queue.get_nowait()
+                callback()
+        except queue.Empty:
+            pass
+        self.root.after(50, self._drain_ui_queue)
 
     def _discover_protocols(self, theory_dir):
         """Discover all Python scripts in Theory folder and introspect their capabilities."""
@@ -867,8 +885,8 @@ class ScriptRunnerGUI:
                 self.log_message(f"Running {protocol_name} ({idx}/{total})")
                 self.log_message(f"{'=' * 60}")
                 progress = (idx / total) * 100
-                self.root.after(0, lambda p=progress: self.progress_var.set(p))
-                self.root.after(0, lambda p=progress: self.progress_label.config(text=f"{p:.0f}%"))
+                self._schedule_ui(0, lambda p=progress: self.progress_var.set(p))
+                self._schedule_ui(0, lambda p=progress: self.progress_label.config(text=f"{p:.0f}%"))
                 protocol_info_with_params = protocol_info.copy()
                 protocol_info_with_params["configured_params"] = {}
                 self._run_single_protocol(protocol_info_with_params)
@@ -876,19 +894,19 @@ class ScriptRunnerGUI:
             self.log_message("All protocols completed!")
             self.log_message(f"{'=' * 60}")
             self.set_status("Ready")
-            self.root.after(0, lambda: self.run_all_button.config(state=tk.NORMAL))
-            self.root.after(0, lambda: self.stop_btn.config(state=tk.DISABLED))
-            self.root.after(
+            self._schedule_ui(0, lambda: self.run_all_button.config(state=tk.NORMAL))
+            self._schedule_ui(0, lambda: self.stop_btn.config(state=tk.DISABLED))
+            self._schedule_ui(
                 0,
                 lambda: self.console_status.config(text="Idle", foreground=COLORS["text_secondary"]),
             )
-            self.root.after(
+            self._schedule_ui(
                 0,
                 lambda: self.system_status_label.config(text="[OK] Ready", foreground=COLORS["success"]),
             )
-            self.root.after(0, lambda: self.stat_ready_card.lbl_value.config(text="Ready"))
-            self.root.after(0, lambda: self.progress_var.set(0))
-            self.root.after(0, lambda: self.progress_label.config(text="0%"))
+            self._schedule_ui(0, lambda: self.stat_ready_card.lbl_value.config(text="Ready"))
+            self._schedule_ui(0, lambda: self.progress_var.set(0))
+            self._schedule_ui(0, lambda: self.progress_label.config(text="0%"))
 
         self.stop_event.clear()
         self.run_all_button.config(state=tk.DISABLED)
@@ -1125,12 +1143,12 @@ class ScriptRunnerGUI:
                     self.console_status.config(text="Idle", foreground=COLORS["text_secondary"])
                     self.stat_ready_card.lbl_value.config(text="Ready")
                 else:
-                    self.root.after(0, lambda: self.stop_btn.config(state=tk.DISABLED))
-                    self.root.after(
+                    self._schedule_ui(0, lambda: self.stop_btn.config(state=tk.DISABLED))
+                    self._schedule_ui(
                         0,
                         lambda: self.console_status.config(text="Idle", foreground=COLORS["text_secondary"]),
                     )
-                    self.root.after(0, lambda: self.stat_ready_card.lbl_value.config(text="Ready"))
+                    self._schedule_ui(0, lambda: self.stat_ready_card.lbl_value.config(text="Ready"))
 
             except (
                 ImportError,
@@ -1148,14 +1166,14 @@ class ScriptRunnerGUI:
                     self.stop_btn.config(state=tk.DISABLED)
                     self.console_status.config(text="[X] Error", foreground=COLORS["alert"])
                 else:
-                    self.root.after(0, lambda: messagebox.showerror("Error", error_msg))
-                    self.root.after(0, lambda: self.stop_btn.config(state=tk.DISABLED))
-                    self.root.after(
+                    self._schedule_ui(0, lambda: messagebox.showerror("Error", error_msg))
+                    self._schedule_ui(0, lambda: self.stop_btn.config(state=tk.DISABLED))
+                    self._schedule_ui(
                         0,
                         lambda: self.console_status.config(text="[X] Error", foreground=COLORS["alert"]),
                     )
                 self.set_status("Error")
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 logger.error(f"Unexpected error in {protocol_info['file']}: {str(e)}")
                 error_message = f"Unexpected error: {str(e)}"
                 if is_macos:
@@ -1163,9 +1181,9 @@ class ScriptRunnerGUI:
                     self.stop_btn.config(state=tk.DISABLED)
                     self.console_status.config(text="[X] Error", foreground=COLORS["alert"])
                 else:
-                    self.root.after(0, lambda: messagebox.showerror("Error", error_message))
-                    self.root.after(0, lambda: self.stop_btn.config(state=tk.DISABLED))
-                    self.root.after(
+                    self._schedule_ui(0, lambda: messagebox.showerror("Error", error_message))
+                    self._schedule_ui(0, lambda: self.stop_btn.config(state=tk.DISABLED))
+                    self._schedule_ui(
                         0,
                         lambda: self.console_status.config(text="[X] Error", foreground=COLORS["alert"]),
                     )
@@ -1184,11 +1202,11 @@ class ScriptRunnerGUI:
             thread.daemon = True
             self.running_thread = thread
             self.stop_btn.config(state=tk.NORMAL)
-            self.root.after(
+            self._schedule_ui(
                 0,
                 lambda: self.console_status.config(text="Running", foreground=COLORS["primary"]),
             )
-            self.root.after(0, lambda: self.stat_ready_card.lbl_value.config(text="Running"))
+            self._schedule_ui(0, lambda: self.stat_ready_card.lbl_value.config(text="Running"))
             thread.start()
 
     # ── Specialized Handlers ──────────────────────────────────────────────────
@@ -1470,7 +1488,7 @@ class ScriptRunnerGUI:
                 except tk.TclError as exc:
                     logger.debug("Failed to show tooltip: %s", exc)
 
-            self.root.after(0, show_tooltip)
+            self._schedule_ui(0, show_tooltip)
 
         def on_leave(event):
             def hide_tooltip():
@@ -1481,7 +1499,7 @@ class ScriptRunnerGUI:
                     except tk.TclError as exc:
                         logger.debug("Failed to hide tooltip: %s", exc)
 
-            self.root.after(0, hide_tooltip)
+            self._schedule_ui(0, hide_tooltip)
 
         widget.bind("<Enter>", on_enter)
         widget.bind("<Leave>", on_leave)
@@ -1520,7 +1538,7 @@ class ScriptRunnerGUI:
 
     def set_status(self, message):
         """Set status bar message (thread-safe)."""
-        self.root.after(
+        self._schedule_ui(
             0,
             lambda: self.system_status_label.config(text=message, foreground=COLORS["primary"]),
         )
@@ -1537,4 +1555,4 @@ class ScriptRunnerGUI:
                 self.output_console.delete("1.0", tk.END)
                 self.output_console.insert(tk.END, "\n".join(lines[-max_lines:]) + "\n")
 
-        self.root.after(0, _update)
+        self._schedule_ui(0, _update)

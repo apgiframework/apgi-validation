@@ -1895,11 +1895,11 @@ class APGILiquidNetwork(nn.Module):
             diagnostics: Network diagnostics including entropy outputs
         """
         # Initialize state if not exists
-        if not hasattr(self, "_state") or self._state.intero_states[0].shape[0] != intero_input.shape[0]:
+        if self._state is None or self._state.intero_states[0].shape[0] != intero_input.shape[0]:
             self._state = self.initialize_state(intero_input.shape[0], intero_input.device)
 
         # Call forward method
-        _, _, _, diagnostics = self.forward(intero_input, extero_input, self._state)
+        _, _, self._state, diagnostics = self.forward(intero_input, extero_input, self._state)
 
         return diagnostics
 
@@ -2637,6 +2637,21 @@ if __name__ == "__main__":
     # )
     # print(f"\n{perf_metrics}")
     print("\nPerformance benchmark disabled - optimization completed successfully")
+
+
+def run_analysis():
+    """Programmatic entry point used by Theory GUI/headless execution."""
+    with torch.random.fork_rng():
+        torch.manual_seed(42)
+        config = APGIConfig(input_size=8, hidden_size=16, num_levels=2)
+        network = APGILiquidNetwork(config)
+        network.eval()
+        with torch.no_grad():
+            for _ in range(10):
+                diagnostics = network.step(torch.randn(2, 8), torch.randn(2, 8))
+        return {"status": "completed", "variant": "entropy extension", "steps": 10,
+                "diagnostics": {key: value.detach().cpu().tolist() if torch.is_tensor(value) else str(value)
+                                for key, value in diagnostics.items()}}
 
 
 def main() -> None:

@@ -1,26 +1,27 @@
 {
   "files": {
-    "CHANGELOG.md": "2cb778bcf32ab1f473d651ec374ef43da083983f33db05c3ac9351137e05a303",
-    "VALIDATION.json": "67c832ff0019f4e7c2fa0f9039eb8084eb23164f2adf999b1d0adcd895d05677",
-    "protocol.schema.json": "a7d84f9d3f78bad31cf6b1299fca14ce5a54b35c6e40b0805808f1fbefa1c6f9",
-    "protocol_0_hep_proxy_validation.json": "a878f92d3958d63fc3c6ce5269f9a1f068a04d49749b7bf2e17b782ed39efb81",
-    "protocol_1_cardiac_eeg.json": "aacbfd439a0aaac6d9b91c51c5adbe92e720602c37adf09ab1de87ca2e65f8ea",
-    "protocol_2_somatic_agent_sim.json": "818925ec2dfb2456b1fdf40041892309b2b697312f2d4acb5589e4deb0e664c3",
-    "protocol_3_anticipation_fmri.json": "a83f13d55fb8160da22e0479ca4be734f09a5b08103de13db332402d49f7fac5",
-    "protocol_4_metabolic_crossover.json": "4c3598a7186817e85f48b82becc3b2953bd860af8758d5dd8b0836231fdc9c37",
-    "protocol_5_causal_tms.json": "84e51f711a2dcd17887a506d936bd8fc6272351c462de2e8ab9be166d73a038e",
-    "protocol_6_ignition_ieeg.json": "696044f7019e6c11de4435751deb46a73f7243affea317ebd080985b395ce3c8",
-    "protocol_7_doc_biomarker.json": "d546c02c6ce68c6051859b44cdbc46c0b0393d8a9b5be4de3886a501e23a8274"
+    "AMENDMENT-2-TRACE.json": "f0af28272915bfdc8bba06b74938e77405a3e86d933daa3f3b0abe18511beb0e",
+    "CHANGELOG.md": "e6a039cd72bf0eb0efa86fc20f9882fdd7ddec6abb00a8a6061763a09d1c56ae",
+    "VALIDATION.json": "f84826eb3ef06704b164d2ac5d8c3245a61694e074f47d4830f4a42dd967b719",
+    "protocol.schema.json": "9ef5015c813160d1066cbf0af1ed2a4aca65c97af56fd737a8793f02d92c032d",
+    "protocol_0_hep_proxy_validation.json": "9d2a45f26c190bca925c1a20f5440680c1f4e6dd1efedcb20eb1de16a3def2fa",
+    "protocol_1_cardiac_eeg.json": "ea4c3b34366e418b9b71945a9c2a1c10fd22b733556a4bbb13c522328e32847a",
+    "protocol_2_somatic_agent_sim.json": "6838e238f33b8dbe9b6b6f58b4231f317524bcc5198ecc127ad4346e3f595544",
+    "protocol_3_anticipation_fmri.json": "f0fdfe1cc817a8bc5a58d1f2e978c3fb2f36640763071c4ac3d1b3a24060c707",
+    "protocol_4_metabolic_crossover.json": "1acaf174755c0bc93462d584c83dd222854b671a60c02af529b2c130d6f39abd",
+    "protocol_5_causal_tms.json": "229a59dc9405b9d7714ba491d5e50207d3ea6e94747fc09ba62a283ae9a7d15a",
+    "protocol_6_ignition_ieeg.json": "fe57200a56a16c7cb3331e5964ac0350ff6e2f058a73f7fa96e725c7539d4c3b",
+    "protocol_7_doc_biomarker.json": "4265bfc164a41462500a46c35d160f6ad516e8c768b19d59045e9b85a756c97c"
   },
-  "manifest_sha256": "2713ac609514efab6f61f84427e6269fb09f94dd42e36b9c424fbdc0ced31bc1",
-  "release": "1.1.0",
+  "manifest_sha256": "b780d499a21bc4101f56ae7be09af8f1a0bfc6be413330ff44dce7199b39085d",
+  "release": "1.2.0",
   "trust_anchor": {
     "approved_by": "PENDING-OWNER-APPROVAL",
     "manifest_path": "protocols/MANIFEST.json",
-    "manifest_sha256": "2713ac609514efab6f61f84427e6269fb09f94dd42e36b9c424fbdc0ced31bc1",
+    "manifest_sha256": "b780d499a21bc4101f56ae7be09af8f1a0bfc6be413330ff44dce7199b39085d",
     "opentimestamps_proof": null,
     "opentimestamps_status": "PENDING: proof reference to be supplied by the specification authority (AUD-SPEC-01)",
     "protocol_v1_2_equivalence": "UNRESOLVED: see AUD-SPEC-01 / APGI-PRO-001",
-    "release": "1.1.0"
+    "release": "1.2.0"
   }
 }

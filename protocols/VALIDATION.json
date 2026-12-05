@@ -62,17 +62,12 @@
     "Main-trial arithmetic and clinical cohort totals",
     "Pending approvals cannot authorize enrollment",
     "Uncalibrated kappa has no numerical estimate",
-    "Every prediction carries an OSF Table 15 severity tier (as amended by Amendment 2)",
-    "Amendment 2 recorded; a filed amendment carries a DOI and verified registration",
-    "Changed fields keep their 1.1.0 text and name an Amendment 2 basis",
-    "Registered equation forms carry the A2-E35, A2-E41 and A2-E52 mapping notes; A2-E52 names its Lean proofs",
-    "41 predictions: OSF Table 19 (40) plus Amendment 2 Pred 1.G",
     "Release manifest coverage and SHA256 verified by validator"
   ],
   "limitations": [
     "Structural and consistency checks are not empirical validation or power simulations.",
     "Source provenance is checked only when --source-dir is supplied; historical input hashes are retained as provenance, not revalidated by this report.",
-    "The Amendment 2 filing (planned 2026-12-01) and its DOI are not independently verified by this report.",
+    "OSF filing stated as 2026-10-16 is not independently verified.",
     "Source conflicts and pending analysis locks remain listed in each protocol and CHANGELOG.md."
   ]
 }

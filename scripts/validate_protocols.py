@@ -1,4 +1,4 @@
-"""Validate APGI 1.1 protocols, release metadata, and optional local sources."""
+"""Validate APGI 1.2 protocols, release metadata, and optional local sources."""
 
 import argparse
 import hashlib
@@ -11,7 +11,7 @@ import jsonschema
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCHEMA_PATH = ROOT / "protocols" / "schemas" / "protocol.schema.json"
-RELEASE = "1.1.0"
+RELEASE = "1.2.0"
 EXPECTED_IDS = {f"APGI-P0{n}" for n in range(8)}
 
 
@@ -274,7 +274,7 @@ def validate_release(folder, *, source_dir=None, refresh_metadata=False):
         errors.append("release must contain exactly one instance of each Protocol 0–7")
     schema = read_json(folder / "schemas/protocol.schema.json")
     if schema.get("x-version") != RELEASE or schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
-        errors.append("release requires the 1.1.0 Draft 2020-12 schema")
+        errors.append("release requires the 1.2.0 Draft 2020-12 schema")
     for name, data in documents.items():
         if data.get("version") != RELEASE or data.get("schema_version") != RELEASE:
             errors.append(f"{name}: incorrect release version")

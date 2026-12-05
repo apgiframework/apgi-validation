@@ -3,16 +3,17 @@
   "directories": {
     "Theory": {
       "APGI_Bayesian_Estimation_Framework.py": "a4c19382501479e71da5bcaabd368279793c97740224da38a54f99bdc1dfd1dd",
+      "APGI_Canonical_V12.py": "d5c2834f883cc8fae4143a74387d87fa5f4311d0092d6eb250d1548128344d14",
       "APGI_Computational_Benchmarking.py": "582706f77b48de9a205403042b1510ee17237befd5e9791cc74c36a74ca96331",
       "APGI_Cross_Species_Scaling.py": "9d739219886b649cd5c0bc4f83a4e573b206240ad0a996074e1148a483048833",
       "APGI_Cultural_Neuroscience.py": "e3b4977eb06152ac6e6c19480df2217672307c1e81f990baba9d64cb86c17a68",
-      "APGI_Entropy_Implementation.py": "da94b2c5b5c18205690ec20f6fa31d7785cba654f5e3643a5e01e7de762d8c7b",
+      "APGI_Entropy_Implementation.py": "e30cae835c69e65eaabb8cde00b5b588580cbaadcf698e20cc77b88168e63b20",
       "APGI_Falsification_Framework.py": "d6bc6fd946503bcec3aba95273d2953b59ee801328e6cebae2cdcd0abf1bb5e3",
       "APGI_Fractal_Threshold_Dynamics.py": "e3def9824a97ddd3038b65b6c76730af4b755c02d87df4ef6707157032c8329e",
       "APGI_Hierarchical_Temporal_Tiling.py": "474c741baf52bd78ed8f89d8dff4d877160ae30bfe53fb490bd2cc0277c66a73",
       "APGI_Information_Theoretic_Bandwidth.py": "9b4bf4ffe5147041c706d3308f036719133c89722ca5342d041e78b3051a5b99",
       "APGI_LNN_Bifurcation_Analysis.py": "442ad3845e2fb427c598676aa70af2d09154e222e956294428ef29f2f1286e11",
-      "APGI_Liquid_Network_Implementation.py": "aba85241f0fc40e8d89ce4d111b8354a840272985fa3976ee8cf7bf2f73a781a",
+      "APGI_Liquid_Network_Implementation.py": "d404332b1fa1d67db8dcabbf230b5797f2271eae3e74941b11feac21ba2bb7ab",
       "APGI_Multimodal_Classifier.py": "643161e0fd89c4d94a170ba78d8f3576f8e4893e41532e1f8a0956cd90723648",
       "APGI_Multimodal_Integration.py": "65baa850f1e7f5899cf064e8b97700de72738db4a538633368454094e6604a0b",
       "APGI_Neuromodulatory_Control_System.py": "f8f51718da39bd89fc153d2103f6b8d100e7cdff1cba60c58e683029301e37ee",
@@ -61,14 +62,14 @@
       "FP_07_MathematicalConsistency.py": "cc2e157daaffbdd7df9e1b7921a56b88c0961289691d1f66d462c9a7d73dacd5",
       "FP_08_ParameterSensitivityIdentifiability.py": "f7570b8b3b0333d5e07589594d8ecd046beacfa483d2b359aa29f561bbb76609",
       "FP_09_NeuralSignaturesP3bHEP.py": "75b39d113e7a0e6e4652479d8c28717b62462ac1b62f67d8a5d162b31e70f068",
-      "FP_10_BayesianEstimationMCMC.py": "3f51492313860af7555298b60ccf3d940bbda15be6b265849a6abbde1f24c50c",
+      "FP_10_BayesianEstimationMCMC.py": "69e71449fbfc9df07c442a9faeb9e7b3120eba9a691c2c70f451ed42e596a8a4",
       "FP_11_LiquidNetworkDynamicsEchoState.py": "14baa1d2e8c2a347324cee79634d45f6929722782800be26564387301e532dde",
       "FP_12_CrossSpeciesScaling.py": "5f1d97af340009dfaa2f5a682043e1a766e8af8981c69ecd2943b653c3b94710",
       "FP_13_Clinical_CrossSpecies_Convergence.py": "5f1086363231d8f2ffe878be8800f72148dc80ee567fd39ecd1d6e9978d56e34",
       "FP_14_fMRI_Anticipation_vmPFC.py": "87db8e1b7b1be0a05a8f1024d6bd8ed1769efcc669c3b6e76adedd83a343803d",
       "FP_15_AllenVisualCoding_Fatigue.py": "b1190a329bc67c0375343503adcd4696cfb88844a73decd7a1dc0ecced447084",
       "FP_ALL_Aggregator.py": "dd95ff7f690f279c583676dfed86d748937653867008a8e4bcb647244424f67d",
-      "Master_Falsification.py": "4d8108b8355f72f920d1cd28f9e136c7e79a6329ac09a8e7c229839fe3ff743b"
+      "Master_Falsification.py": "8eb6640359a864b2aaa7b7baaa259f0b840c87466aa02a9f6d2076d7c2da9a84"
     }
   }
 }

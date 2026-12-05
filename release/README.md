@@ -1,6 +1,6 @@
 # APGI validation — reproducibility package
 
-Application version 1.3.0 · protocol bundle 1.1.0 ·
+Application version 1.3.0 · protocol bundle 1.2.0 ·
 K-gate catalog 0.1.0 · report schema 2.0.0
 
 **Validation status: no K-gate has been evaluated.** No frozen, consented

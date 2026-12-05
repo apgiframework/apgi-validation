@@ -385,9 +385,9 @@ class APGIModuleLoader:
         self.modules = {}
         self._module_configs = {
             "formal_model": {
-                "file": "Falsification/FP_ALL_Aggregator.py",
-                "class": "SurpriseIgnitionSystem",
-                "description": "Sergent 2005 Attentional Blink (via Aggregator)",
+                "file": "apgi_core/v12.py",
+                "class": "CanonicalModel",
+                "description": "SSOT v1.2 minimal core (OP-V12 design point)",
             },
             "multimodal": {
                 "file": "Theory/APGI_Multimodal_Integration.py",
@@ -637,333 +637,52 @@ def formal_model(
     params: Optional[str],
     plot: bool,
 ) -> None:
-    """Run formal model simulations."""
-    console.print(Panel.fit("🧮 Formal Model Simulation", style="bold blue"))
+    """Run the SSOT v1.2 minimal core at the OP-V12 design point."""
+    from apgi_core.v12 import run_demo
 
-    # Validate inputs using centralized sanitizer
     try:
-        from utils.input_sanitizer import InputSanitizer
-
-        if simulation_steps is not None:
-            simulation_steps = InputSanitizer.sanitize_numeric(
-                simulation_steps, min_val=1, max_val=1000000, expected_type=int
-            )
+        overrides = {}
+        if params:
+            validated = _validate_file_path(params, allowed_dirs=["config"])
+            with secure_open_file(validated, "r", encoding="utf-8") as handle:
+                overrides = json.load(handle)
+            if not isinstance(overrides, dict):
+                raise ValueError("Parameter file must contain a JSON object")
         if dt is not None:
-            dt = InputSanitizer.sanitize_numeric(dt, min_val=1e-6, max_val=5.0, expected_type=float)
-            # Warn about large dt values that may affect simulation accuracy
-            if dt > 1.0:
-                console.print(
-                    f"[yellow]⚠ Warning: dt={dt} is large and may reduce simulation accuracy. "
-                    "Consider using dt ≤ 1.0 for better precision.[/yellow]"
-                )
+            overrides["dt"] = dt
+        save_path = None
         if output_file:
-            # Basic suffix check already exists, but we can add path sanitization
-            output_path = InputSanitizer.sanitize_path(output_file)
-            if output_path.suffix not in [".csv", ".json", ".pkl"]:
-                raise ValueError(f"Invalid output file extension: {output_path.suffix}")
-    except ValueError as e:
-        console.print(f"[red]❌ Input Sanitization Error: {e}[/red]")
-        raise click.ClickException(str(e))
-
-    # Get configuration values
-
-    # Get configuration values
-    sim_config = config_manager.get_config("simulation")
-    model_config = config_manager.get_config("model")
-
-    # Use config values with command-line overrides
-    sim_steps = simulation_steps or getattr(sim_config, "default_steps", 1000)
-    time_step = dt or getattr(sim_config, "default_dt", 0.01)
-    enable_plots = plot if plot is not None else getattr(sim_config, "enable_plots", True)
-
-    start_time = time.time()
-
-    module_info = module_loader.get_module("formal_model")
-    # D-06: guard against loader returning a dict with module=None on import failure
-    if not module_info or module_info.get("module") is None:
-        load_err = (module_info or {}).get("error", "module not found")
-        error_msg = f"Formal model module unavailable: {load_err}"
-        console.print(f"[red]❌ Error: {error_msg}[/red]")
-        apgi_logger.logger.error(error_msg)
-        return
-
-    try:
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            console=console,
-        ) as progress:
-            task = progress.add_task("Initializing simulation...", total=None)
-
-            # Initialize the model with configuration parameters
-            SurpriseIgnitionSystem = module_info["module"].SurpriseIgnitionSystem
-
-            # Use config values for model parameters
-            model_params = {
-                "tau_S": getattr(model_config, "tau_S", 0.5),
-                "tau_theta": getattr(model_config, "tau_theta", 30.0),
-                "theta_0": getattr(model_config, "theta_0", 0.5),
-                "alpha": getattr(model_config, "alpha", 5.0),
-                "rho": getattr(model_config, "rho", 0.7),
-                "sigma_S": getattr(model_config, "sigma_S", 0.05),
-                "sigma_theta": getattr(model_config, "sigma_theta", 0.02),
-            }
-
-            # Load custom parameters if provided
-            if params:
-                custom_params = None
-                try:
-                    # Validate and resolve parameter file path
-                    validated_params_path = _validate_file_path(params, allowed_dirs=["config"])
-
-                    # Load JSON file with size check
-                    # Load JSON file with secure size check to prevent TOCTOU
-                    with secure_open_file(validated_params_path, "r", encoding="utf-8") as f:
-                        custom_params = json.load(f)
-
-                except FileNotFoundError:
-                    quiet_print(
-                        f"Error: Parameter file not found: {params}",
-                        "error",
-                        force=True,
-                    )
-                    verbose_print(
-                        f"File path checked: {Path(params).absolute()}",
-                        "warning",
-                    )
-                    quiet_print("Using default parameters instead", "warning")
-                    verbose_print(
-                        'Tip: Create a JSON file with parameters like: {"tau_S": 0.5, "alpha": 10.0}',
-                        "info",
-                    )
-                except json.JSONDecodeError as e:
-                    apgi_logger.log_error_with_context(
-                        e,
-                        {"operation": "load_parameters", "file": str(params)},
-                    )
-                    console.print(f"[red]❌ Invalid JSON in parameter file: {params} ({type(e).__name__}: {e})[/red]")
-                    console.print("[yellow]Using default parameters instead[/yellow]")
-
-                # Validate and apply custom parameters if loaded successfully
-                if custom_params is not None:
-                    try:
-                        from Validation.VP_07_TMSCausalInterventions import HierarchicalProcessingValidator
-
-                        validator = HierarchicalProcessingValidator()
-                        validation_result = validator.validate()
-
-                        if not validation_result["valid"]:
-                            console.print("[red]❌ Parameter validation failed:[/red]")
-                            for error in validation_result["errors"]:
-                                console.print(f"  • {error}")
-                            console.print("[yellow]Using default parameters instead[/yellow]")
-
-                            if validation_result["warnings"]:
-                                console.print("[yellow]Warnings:[/yellow]")
-                                for warning in validation_result["warnings"]:
-                                    console.print(f"  • {warning}")
-                        else:
-                            console.print(
-                                f"[green]✓[/green] Loaded and validated {validation_result['validated_params']} parameters from {params}"
-                            )
-
-                            # Check for unknown parameter warnings and fail if present
-                            unknown_param_warnings = [
-                                w for w in validation_result.get("warnings", []) if "unknown parameter" in w.lower()
-                            ]
-                            if unknown_param_warnings:
-                                console.print("[red]❌ Parameter validation errors:[/red]")
-                                for warning in unknown_param_warnings:
-                                    console.print(f"  • {warning}")
-                                raise click.ClickException("Invalid parameters in file")
-
-                            if validation_result["warnings"]:
-                                console.print("[yellow]Warnings:[/yellow]")
-                                for warning in validation_result["warnings"]:
-                                    console.print(f"  • {warning}")
-
-                            # Update model parameters with custom values
-                            for key, value in custom_params.items():
-                                if key in model_params:
-                                    model_params[key] = float(value)
-                                else:
-                                    verbose_print(
-                                        f"Warning: Unknown parameter '{key}' ignored",
-                                        "warning",
-                                    )
-
-                    except (ImportError, AttributeError, RuntimeError, TypeError) as _ve:
-                        # D-06: VP_07 may be unavailable or partially broken — skip validation gracefully
-                        console.print(
-                            f"[yellow]⚠️  Parameter validator not available ({type(_ve).__name__}), skipping validation[/yellow]"
-                        )
-                        console.print(f"[green]✓[/green] Loaded custom parameters from {params}")
-
-                        # Update model parameters with custom values (no validation)
-                        for key, value in custom_params.items():
-                            if key in model_params:
-                                model_params[key] = float(value)
-                            else:
-                                verbose_print(
-                                    f"Warning: Unknown parameter '{key}' ignored",
-                                    "warning",
-                                )
-
-            # Filter model_params to only include parameters accepted by SurpriseIgnitionSystem
-            system_params = {
-                k: v
-                for k, v in model_params.items()
-                if k
-                in [
-                    "alpha",
-                    "tau_S",
-                    "tau_theta",
-                    "eta_theta",
-                    "beta",
-                    "theta_0",
-                    "random_seed",
-                ]
-            }
-
-            system = SurpriseIgnitionSystem(**system_params)
-
-            progress.update(task, description="Running simulation...")
-
-            # Log simulation start
-            apgi_logger.log_simulation_start("formal_model", model_params)
-
-            # Run simulation with enhanced progress tracking
-            import signal
-
-            results: Dict[str, List[float]] = {
-                "time": [],
-                "surprise": [],
-                "threshold": [],
-                "ignition": [],
-            }
-            cancel_flag = threading.Event()
-
-            # Save original signal handler
-            original_sigint = signal.getsignal(signal.SIGINT)
-            try:
-                handle_cancel = _create_signal_handler(cancel_flag)
-                signal.signal(signal.SIGINT, handle_cancel)
-
-                # Enhanced progress tracking
-                progress_update_interval = max(1, sim_steps // 100)  # Update every 1% or at least every step
-                last_update = 0
-
-                for step in range(sim_steps):
-                    # Check for cancellation
-                    if cancel_flag.is_set():
-                        console.print("[yellow]⚠️  Simulation cancelled by user[/yellow]")
-                        progress.update(
-                            task,
-                            description="Simulation cancelled!",
-                            completed=True,
-                        )
-                        break
-
-                    # Create dummy inputs for demonstration
-                    inputs = {
-                        "surprise_input": np.random.normal(0, 0.1),
-                        "metabolic": 1.0,
-                        "arousal": 0.5,
-                    }
-
-                    # Step the system
-                    system.step(time_step, inputs)
-
-                    # Store results
-                    results["time"].append(step * time_step)
-                    results["surprise"].append(system.S)
-                    results["threshold"].append(system.theta)
-                    results["ignition"].append(system.B)
-
-                    # Update progress periodically
-                    if step - last_update >= progress_update_interval or step == sim_steps - 1:
-                        progress_percent = (step + 1) / sim_steps
-                        progress.update(
-                            task,
-                            description=f"Running simulation... {step + 1}/{sim_steps} ({progress_percent:.1%})",
-                            advance=progress_update_interval,
-                        )
-                        last_update = step
-
-                progress.update(task, description="Simulation complete!", completed=True)
-            finally:
-                # Restore original signal handler
-                if original_sigint is not None:
-                    signal.signal(signal.SIGINT, original_sigint)
-
-        duration = time.time() - start_time
-        apgi_logger.log_performance_metric("formal_model_simulation", duration, "seconds")
-        apgi_logger.logger.info(f"Formal model simulation completed in {duration:.2f}s")
-
-        # Log simulation completion
-        results_summary = {
-            "total_steps": sim_steps,
-            "final_surprise": results["surprise"][-1],
-            "final_threshold": results["threshold"][-1],
-            "ignition_events": sum(1 for b in results["ignition"] if b > 0),
-        }
-        apgi_logger.log_simulation_end("formal_model", duration, results_summary)
-
-        console.print(f"[green]✓[/green] Simulation completed: {sim_steps} steps in {duration:.2f}s")
-
-        # Save results if requested
-        save_file = output_file
-        if save_file:
-            # Validate output file path
-            validated_save_path = _validate_output_path(save_file, allowed_dirs=["results"])
-            save_file = str(validated_save_path)
-
-            if not save_file:
-                save_file = f"formal_model_results_{int(time.time())}.csv"
-
-            df = pd.DataFrame(results)
-            df.to_csv(save_file, index=False)
-            console.print(f"[green]✓[/green] Results saved to {save_file}")
-
-        # Generate plots if requested or configured
-        if enable_plots:
-            console.print("[blue]Generating plots...[/blue]")
+            save_path = _validate_output_path(output_file, allowed_dirs=["results"])
+            if save_path.suffix not in (".csv", ".json"):
+                raise ValueError("v1.2 output must be .csv or .json")
+        model = run_demo(steps=simulation_steps if simulation_steps is not None else 1000,
+                         params=overrides)
+        report = model.report()
+        console.print(Panel.fit("APGI v1.2 — OP-V12 design simulation", style="bold blue"))
+        console.print(report)
+        if save_path:
+            save_path.parent.mkdir(parents=True, exist_ok=True)
+            if save_path.suffix == ".json":
+                save_path.write_text(json.dumps({"report": report, "steps": model.logs}, indent=2), encoding="utf-8")
+            else:
+                pd.DataFrame(model.logs).to_csv(save_path, index=False)
+                save_path.with_suffix(".metadata.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+            console.print(f"Results saved to {save_path}")
+        if plot:
             import matplotlib.pyplot as plt
-
+            frame = pd.DataFrame(model.logs)
             fig, axes = plt.subplots(3, 1, figsize=(10, 8))
-
-            axes[0].plot(results["time"], results["surprise"])
-            axes[0].set_ylabel("Surprise")
-            axes[0].grid(True)
-
-            axes[1].plot(results["time"], results["threshold"])
-            axes[1].set_ylabel("Threshold")
-            axes[1].grid(True)
-
-            axes[2].plot(results["time"], results["ignition"])
-            axes[2].set_ylabel("Ignition")
-            axes[2].set_xlabel("Time")
-            axes[2].grid(True)
-
-            plt.tight_layout()
-            plot_file = (
-                save_file.replace(".csv", "_plots.png") if save_file else f"simulation_plots_{int(time.time())}.png"
-            )
-            plt.savefig(plot_file, dpi=300, bbox_inches="tight")
-            console.print(f"[green]✓[/green] Plots saved to {plot_file}")
-
-    except (
-        ValueError,
-        TypeError,
-        RuntimeError,
-        ImportError,
-        MemoryError,
-    ) as e:
-        # Sanitize exception message to prevent information disclosure
-        error_msg = _sanitize_error_message(str(e))
-        # log_error(e, "formal_model_simulation", steps=sim_steps, dt=time_step)
-        apgi_logger.logger.error(f"Error in formal model simulation: {error_msg}")
-        console.print(f"[red]❌ Error in simulation: {error_msg}[/red]")
+            for ax, field in zip(axes, ("S", "theta", "B")):
+                ax.plot(frame["time"], frame[field])
+                ax.set_ylabel(field)
+            axes[-1].set_xlabel("Time (s)")
+            fig.tight_layout()
+            plot_path = save_path.with_suffix(".png") if save_path else Path("results/formal_model_v12.png")
+            plot_path.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(plot_path, dpi=150)
+            plt.close(fig)
+    except (ValueError, TypeError, OSError, RuntimeError, ImportError, OverflowError) as exc:
+        raise click.ClickException(_sanitize_error_message(str(exc))) from exc
 
 
 def _create_signal_handler(cancel_flag: threading.Event):

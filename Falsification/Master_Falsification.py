@@ -1096,7 +1096,7 @@ class APGIMasterFalsifier:
 def main():
     """Run master falsification protocol."""
     falsifier = APGIMasterFalsifier()
-    return falsifier.run_master_falsification()
+    return falsifier.run_all_protocols()
 
 
 if __name__ == "__main__":

@@ -53,7 +53,7 @@ LOAD_AUDIT_LOG: List[Dict[str, Any]] = []
 
 # Protocol specification release the files in protocols/ must carry. Kept in
 # step with apgi-framework (protocols/CHANGELOG.md, scripts/validate_protocols.py).
-SPECIFICATION_VERSION = "1.1.0"
+SPECIFICATION_VERSION = "1.2.0"
 
 
 class Verdict(str, Enum):

@@ -1288,7 +1288,7 @@ def run_mcmc_bayesian_estimation(
             pi_e = pm.HalfNormal("pi_e", sigma=priors["pi_e"]["params"]["sigma"])
             pi_i = pm.HalfNormal("pi_i", sigma=priors["pi_i"]["params"]["sigma"])
             beta_s = pm.Normal(
-                "beta_s",
+                "beta",
                 mu=priors["beta"]["params"]["mu"],
                 sigma=priors["beta"]["params"]["sigma"],
             )

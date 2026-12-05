@@ -42,7 +42,7 @@ def _no_dev_bypass(monkeypatch):
 
 def test_repository_lock_verifies():
     lock = verify_protocol_lock()
-    assert lock.release == "1.1.0"
+    assert lock.release == "1.2.0"
     assert len([n for n in lock.digests if n.startswith("protocol_")]) == 8
     assert LOCK_AUDIT_LOG[-1].outcome == "verified"
 

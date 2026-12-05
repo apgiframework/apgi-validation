@@ -2146,9 +2146,13 @@ class APGIValidator:
             "bistability_present": bistability_present,
             "critical_slowing_present": critical_slowing_present,
             "hysteresis_present": hysteresis_present,
+            "hysteresis_width": hysteresis_width,
             "hysteresis_width_valid": min_hysteresis <= hysteresis_width <= max_hysteresis,
             "critical_slowing_valid": tau_auto_ratio > 1.2,
         }
+
+    @staticmethod
+    def _measure_hysteresis_width(network: APGILiquidNetwork, state: APGIState) -> float:
         """Measure hysteresis width through upward and downward sweeps"""
         n_sweep = 50
         drives_up = torch.linspace(0, 2 * network.config.theta0, n_sweep)
