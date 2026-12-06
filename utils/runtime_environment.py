@@ -35,7 +35,9 @@ def configure_runtime_environment(project_root: Path | None = None) -> None:
     pytensor_dir = _ensure_dir(temp_root / "pytensor")
     existing_flags = os.environ.get("PYTENSOR_FLAGS", "")
     if "compiledir=" not in existing_flags:
-        compiledir_flag = f"compiledir={pytensor_dir}"
+        # Forward slashes: PyTensor's flag parser drops backslashes, so a Windows path became a
+        # relative "UsersNameAppDataLocalTemp..." directory in the current working directory.
+        compiledir_flag = f"compiledir={Path(pytensor_dir).as_posix()}"
         os.environ["PYTENSOR_FLAGS"] = f"{existing_flags},{compiledir_flag}" if existing_flags else compiledir_flag
 
     # Ensure PyTensor compilation directory is writable

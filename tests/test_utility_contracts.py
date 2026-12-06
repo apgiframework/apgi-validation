@@ -106,3 +106,13 @@ def test_clinical_phenotype_mapper_profiles_tables_and_simulation():
     sim = m.simulate_phenotype(disorders[0], n_trials=5, duration=0.5, dt=0.01)
     assert isinstance(sim, dict)
     assert isinstance(create_clinical_profile_summary(), str)
+
+
+def test_pytensor_compiledir_flag_uses_forward_slashes(monkeypatch, tmp_path):
+    """A backslash path in PYTENSOR_FLAGS became a stray relative directory on Windows."""
+    from utils import runtime_environment
+
+    monkeypatch.delenv("PYTENSOR_FLAGS", raising=False)
+    runtime_environment.configure_runtime_environment()
+    flag = __import__("os").environ["PYTENSOR_FLAGS"]
+    assert flag.startswith("compiledir=") and "\\" not in flag
