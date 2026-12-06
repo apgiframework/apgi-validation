@@ -169,3 +169,7 @@ data_repository/*.db
 protocol*_results.json
 compliance_exports/
 config/versions/
+
+# Written at runtime by the GUIs (defaults and backups); never committed
+utils/utils_script_config.json
+config/*.yaml.backup

@@ -333,6 +333,9 @@ def core_step(state: dict, x_e: float, x_i: float, p: dict | None = None, u: flo
 
 def _core_step(state: dict, x_e: float, x_i: float, p: dict | None, u: float) -> tuple[dict, dict]:
     p = {**CORE_DEFAULTS, **(p or {})}
+    if p["theta_floor"] > THETA_FLOOR:
+        # SSOT §10.1: clipping θ to a floor above θ_floor = 0 is a prohibited shortcut.
+        raise ValueError(f"theta_floor above {THETA_FLOOR} is prohibited in the canonical pipeline (SSOT §10.1)")
     s = {**state, "ref_e": list(state["ref_e"]), "ref_i": list(state["ref_i"])}
     eps_e, eps_i = x_e - s["xhat_e"], x_i - s["xhat_i"]  # 2
     (me, se), (mi, si) = _ref_stats(s["ref_e"]), _ref_stats(s["ref_i"])  # 3

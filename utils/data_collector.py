@@ -521,7 +521,10 @@ class DataCollector:
                 cursor = conn.cursor()
 
                 # Validate table name to prevent SQL injection
-                allowed_tables = ["validation_results", "benchmark_results", "simulation_data"]
+                # The tables this collector creates (_init_database). The previous list named two
+                # tables that do not exist and omitted system_metrics and performance_metrics, so
+                # every GUI history, trend and analytics view silently came back empty.
+                allowed_tables = ["system_metrics", "validation_results", "performance_metrics"]
                 if table not in allowed_tables:
                     raise ValueError(f"Invalid table name: {table}. Allowed: {allowed_tables}")
 

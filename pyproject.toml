@@ -72,8 +72,30 @@ dev = [
 [project.scripts]
 apgi-cli = "main:cli"
 
+[tool.setuptools]
+# main.py and the *_GUI.py launchers are top-level MODULES, not packages, so
+# packages.find never collected them: the wheel shipped an `apgi-cli = "main:cli"`
+# entry point with no main.py behind it, and the installed CLI failed on start.
+py-modules = [
+    "main",
+    "Validation_GUI",
+    "Protocols_GUI",
+    "Falsification_GUI",
+    "OSF_GUI",
+    "Utils_GUI",
+    "Tests_GUI",
+    "Theory_GUI",
+]
+include-package-data = true
+
 [tool.setuptools.packages.find]
-include = ["apgi_core*", "gui*", "utils*", "Validation*", "Falsification*", "Theory*"]
+include = ["apgi_core*", "gui*", "utils*", "Validation*", "Falsification*", "Theory*", "config"]
+
+[tool.setuptools.package-data]
+# The CLI resolves config/ next to main.py (utils.config_manager.CONFIG_DIR), so the
+# schema and templates ship beside it; apgi_core carries its reference licence text.
+config = ["*.json", "*.yaml"]
+apgi_core = ["*.txt"]
 
 # After updating this file run: pip install -e .
 # Once installed, the sys.path.insert(0, ...) calls in the GUI entry points

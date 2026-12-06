@@ -4,6 +4,7 @@ Tests for utils/security_logging_integration.py
 Comprehensive tests for security logging integration utilities.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -57,6 +58,7 @@ class TestSecureFileWrite:
         assert test_file.exists()
         assert test_file.read_text() == "test content"
 
+    @pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0, reason="root bypasses file permissions")
     def test_secure_file_write_failure(self, tmp_path):
         """Test secure file write to invalid path."""
         invalid_path = "/root/test.txt"  # Permission denied

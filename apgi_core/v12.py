@@ -60,7 +60,6 @@ class CanonicalModel:
             "eta_theta",
             "delta_reset",
             "delta_ref",
-            "theta_floor",
             "g_ach",
             "g_ne",
             "c1",
@@ -72,8 +71,11 @@ class CanonicalModel:
         ):
             if p[key] < 0:
                 raise ValueError(f"{key} must be nonnegative")
-        if p["theta0"] < p["theta_floor"]:
-            raise ValueError("theta0 must be at least theta_floor")
+        if p["theta_floor"] != ref.THETA_FLOOR:
+            # SSOT §8.2: θ_floor = 0; a floor above 0 is a prohibited shortcut (SSOT §10.1).
+            raise ValueError("theta_floor must be 0 (SSOT §8.2, §10.1)")
+        if not p["theta0"] > p["theta_floor"]:
+            raise ValueError("theta0 must exceed theta_floor")
         if max(p["eta_pred_e"], p["eta_pred_i"]) * p["pi_max"] >= 2:
             raise ValueError("prediction learning requires eta_pred * pi_max < 2")
         # These require additional state/inputs absent from the minimal core.

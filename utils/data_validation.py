@@ -442,8 +442,10 @@ class DataValidator:
                 score -= (100 - avg_signal_score) * 0.3
 
         # Penalize temporal inconsistency using configurable threshold
-        if "temporal_consistency" in metrics:
-            temporal_score = metrics["temporal_consistency"]["score"]
+        # temporal_consistency starts as {} and is filled only when a timestamp column is
+        # assessed; an unassessed (empty) entry used to raise KeyError here.
+        temporal_score = (metrics.get("temporal_consistency") or {}).get("score")
+        if temporal_score is not None:
             if temporal_score < self.config.temporal_quality_threshold:
                 score -= (100 - temporal_score) * 0.2
 

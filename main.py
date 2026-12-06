@@ -471,13 +471,20 @@ class APGIModuleLoader:
 # Initialize module loader
 module_loader = APGIModuleLoader()
 
-# Enforce strict secret management policy at startup
-try:
+
+def _enforce_secret_policy_once() -> None:
+    """Enforce the secret-management policy when the CLI starts, not when main is imported.
+
+    Importing main (tests, documentation tools, the installed console-script resolver)
+    must not exit the interpreter or write key files; every CLI invocation still runs the
+    full policy check before any command executes.
+    """
+    if getattr(_enforce_secret_policy_once, "done", False):
+        return
     from utils.secret_policy_enforcer import enforce_secret_policy
 
     enforce_secret_policy()
-except ImportError:
-    pass
+    _enforce_secret_policy_once.done = True  # type: ignore[attr-defined]
 
 
 @click.group()
@@ -498,6 +505,7 @@ def cli(ctx, config_file, log_level, verbose, quiet, token):
     Comprehensive computational framework for Allostatic Precision-Gated
     Ignition theory with psychological state dynamics modeling.
     """
+    _enforce_secret_policy_once()
     ctx.ensure_object(dict)
     ctx.obj["console"] = console
     ctx.obj["module_loader"] = module_loader
@@ -4055,8 +4063,10 @@ def _setup_plotting_style(style, palette, font_family, font_size_val, sns_module
         except (ValueError, TypeError, AttributeError):
             console.print(f"[yellow]Error setting palette '{palette}', using default[/yellow]")
 
-    # Set up font properties
-    plt_module.rcParams["font.family"] = font_family
+    # Set up font properties. --font-family is optional; assigning None to rcParams raised
+    # ValueError, so every `visualize` call without --font-family failed.
+    if font_family:
+        plt_module.rcParams["font.family"] = font_family
     plt_module.rcParams["font.size"] = font_size_val
     plt_module.rcParams["axes.titlesize"] = font_size_val + 2
     plt_module.rcParams["axes.labelsize"] = font_size_val
@@ -4369,18 +4379,18 @@ def _save_or_display_plot(output_file, save_format, dpi, tight_layout, interacti
 @cli.command()
 @click.option("--input-file", required=True, help="Input data file for visualization")
 @click.option("--output-file", help="Output file for saving visualization")
-@click.option("--plot-type", help="Type of plot to generate")
-@click.option("--style", help="Plot style")
-@click.option("--palette", help="Color palette")
+@click.option("--plot-type", default="auto", show_default=True, help="Type of plot to generate")
+@click.option("--style", default="default", show_default=True, help="Plot style")
+@click.option("--palette", default="default", show_default=True, help="Color palette")
 @click.option("--figsize", help="Figure size")
-@click.option("--dpi", type=int, help="DPI for output")
-@click.option("--alpha", type=float, help="Alpha transparency")
+@click.option("--dpi", type=int, default=150, show_default=True, help="DPI for output")
+@click.option("--alpha", type=float, default=0.8, show_default=True, help="Alpha transparency")
 @click.option("--grid", is_flag=True, help="Show grid")
 @click.option("--interactive", is_flag=True, help="Interactive plot")
-@click.option("--colormap", help="Colormap for plots")
+@click.option("--colormap", default="viridis", show_default=True, help="Colormap for plots")
 @click.option("--bins", type=int, help="Number of bins for histograms")
 @click.option("--linewidth", type=float, help="Line width")
-@click.option("--marker", help="Marker style")
+@click.option("--marker", default="o", show_default=True, help="Marker style")
 @click.option("--markersize", type=float, help="Marker size")
 @click.option("--font-family", help="Font family")
 @click.option("--font-size", type=int, help="Font size")
@@ -4389,8 +4399,8 @@ def _save_or_display_plot(output_file, save_format, dpi, tight_layout, interacti
 @click.option("--ylabel", help="Y-axis label")
 @click.option("--legend", is_flag=True, help="Show legend")
 @click.option("--tight-layout", is_flag=True, help="Use tight layout")
-@click.option("--save-format", help="Save format")
-@click.option("--aspect", help="Aspect ratio")
+@click.option("--save-format", default="png", show_default=True, help="Save format")
+@click.option("--aspect", default="auto", show_default=True, help="Aspect ratio")
 @click.option("--subplot-rows", type=int, help="Number of subplot rows")
 @click.option("--subplot-cols", type=int, help="Number of subplot columns")
 @click.pass_context
@@ -4524,6 +4534,8 @@ def visualize(
     ) as e:
         console.print(f"[red]❌ Error creating visualization: {e}[/red]")
         apgi_logger.logger.error(f"Visualization error: {e}")
+        # A failed visualization used to exit 0, so scripts could not detect it.
+        ctx.exit(1)
 
 
 @cli.command()

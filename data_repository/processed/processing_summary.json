@@ -1,8 +1,8 @@
 {
-  "input_file": "/tmp/tmpsc4qzgq1/test.json",
+  "input_file": "/tmp/tmp7idy8fdj/test.json",
   "modalities_processed": [],
-  "output_directory": "/home/user/apgi-validation/data_repository/processed",
-  "processing_timestamp": "2026-11-05T20:34:41.132367",
+  "output_directory": "/home/claude/val/data_repository/processed",
+  "processing_timestamp": "2026-12-05T20:09:08.333777",
   "config_used": {
     "eeg_bandpass": "0.5-40.0 Hz",
     "pupil_smoothing": "5 samples",

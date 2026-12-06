@@ -108,8 +108,10 @@ class APGIParameters:
             raise ValueError(f"tau_theta must be in [5.0, 200.0], got {self.tau_theta}")
         if not self.eta_theta >= 0.0:
             raise ValueError(f"eta_theta must be >= 0, got {self.eta_theta}")
-        if not self.theta_floor >= 0.0:
-            raise ValueError(f"theta_floor must be >= 0, got {self.theta_floor}")
+        if self.theta_floor != 0.0:
+            # SSOT §8.2: θ_floor = 0. §10.1 prohibits clipping θ to a floor above 0; a study that
+            # declares another floor is a separate, named model variant.
+            raise ValueError(f"theta_floor must be 0 (SSOT §8.2, §10.1), got {self.theta_floor}")
         if not self.delta_reset >= 0.0:
             raise ValueError(f"delta_reset must be >= 0, got {self.delta_reset}")
         if not (0.0 <= self.rho_retain <= 1.0):

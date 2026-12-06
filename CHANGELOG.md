@@ -5,6 +5,46 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased] — SSOT v1.2 verification fixes (2026-12-05)
+
+### Fixed
+- **Installed CLI could not start.** The wheel shipped `apgi-cli = "main:cli"` without `main.py`
+  (top-level modules are not collected by `packages.find`). `pyproject.toml` now lists `main` and
+  the seven `*_GUI` launchers as `py-modules` and ships `config/` (schema, templates) beside them.
+- **Test collection aborted without a master key.** `main.py` ran the secret policy at import time
+  and called `sys.exit(1)`, so any test module importing `main` crashed collection (and import wrote
+  `.keys/`). The policy now runs when a CLI command starts; commands still refuse to run without
+  `APGI_MASTER_KEY` (or the explicit dev flag).
+- **SSoTCore.** The standalone core kept its own arithmetic (EMA reference statistics, an ad hoc
+  Π̄ average, hard-coded η_pred = 0.1, per-step Bernoulli "trial window") and accepted NaN inputs,
+  any timestep and any floor. Every step now runs through `reference_v12.core_step`, so SSoTCore is
+  bit-identical to the reference; `SSoTCoreConfig` validates finiteness, EQ-STEP-1, θ_floor = 0,
+  Π bounds, ρ_retain, sign constraints and EQ-PRED-1, and refuses per-step Bernoulli sampling.
+  `tests/test_ssot_standalone.py` tested a private copy defined inside the test; it now tests the
+  shipped class against the reference.
+- **Positive θ floor.** `APGIParameters` (full model), `CanonicalModel` (v12), `SSoTCoreConfig` and
+  `reference_v12.core_step` refuse a floor above 0 (SSOT §8.2, §10.1 prohibited shortcut).
+- GUI defects found by driving the windows on a real display: the Parameters tab was built before
+  its parameter table existed (no sliders; `reset_parameters` raised KeyError); every validation run
+  discarded its own FINAL RESULT and completion status from the update queue; status/results updates
+  were dropped when the queue was full; `update_summary` raised on reports without tier results; the
+  Falsification GUI crashed (UnboundLocalError) when a protocol with numeric parameters was selected.
+- `DataCollector.get_recent_data` allowed two tables that do not exist and refused the two the GUIs
+  read, so every history/trend/analytics view was empty. `LogAnalyzer` default patterns lacked
+  `security_patterns` (KeyError on analysis). `DataValidator` raised KeyError when no timestamp
+  column was assessed. `InputValidator` opened files with `open(path, "rb", encoding=...)`, which
+  raises for every file.
+
+### Tests and coverage
+- `tests/test_gui_real_tk_operation.py`: every GUI built on a real Tk display and its handlers
+  driven (selection, parameters, status/progress/results, settings, alerts, exports, analytics,
+  workers, real subprocess runs, protocol execution). CI installs Tk and xvfb; the coverage gate
+  (55%) is enforced on the headless run plus the real-display run (`--cov-append`).
+- Three files of always-skipping tests (65 tests that imported names that do not exist) were
+  rewritten against the shipped APIs; new contract tests for input validation, cross-protocol
+  consistency, the phenotype mapper, the data collector and packaging.
+- Permission-denial tests skip when run as root (root bypasses file modes).
+
 ## [Unreleased] — register remediation, round 3
 
 ### Removed fabricated results (APGI-INT-003, S4-VAL-12.4)

@@ -47,11 +47,11 @@ jobs:
 
       - name: Run GUI smoke tests (Linux, headless display)
         if: runner.os == 'Linux'
-        run: xvfb-run -a python -m pytest tests/test_gui_smoke_cross_platform.py -v --no-cov --timeout=300 -p no:randomly | tee gui-result.txt
+        run: xvfb-run -a python -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v --no-cov --timeout=300 -p no:randomly | tee gui-result.txt
 
       - name: Run GUI smoke tests (macOS / Windows)
         if: runner.os != 'Linux'
-        run: python -m pytest tests/test_gui_smoke_cross_platform.py -v --no-cov --timeout=300
+        run: python -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v --no-cov --timeout=300
 
       # A run where the widget tests all skipped is a broken configuration, not
       # a pass. Linux has a guaranteed xvfb display, so assert they executed.

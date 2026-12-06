@@ -5,6 +5,7 @@ Tests for OOM scenarios, corrupted files, GPU memory exhaustion, tensor misalign
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -415,6 +416,7 @@ class TestPermissionErrors:
 
             assert result is None
 
+    @pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0, reason="root bypasses file permissions")
     def test_write_permission_denied(self, tmp_path):
         """Test handling of write permission denied errors."""
         from utils.security_logging_integration import SecurityContext, secure_file_write

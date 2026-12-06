@@ -130,6 +130,9 @@ class LogAnalyzer:
             "success_patterns": [
                 r"(?i)success|completed|passed|validated",
             ],
+            # Plain lower-case substrings, matched against the lower-cased message in
+            # _analyze_entry. Without this key every parsed entry raised KeyError.
+            "security_patterns": ["unauthorized", "breach", "injection", "forbidden", "permission denied"],
         }
         self.entries: List[LogEntry] = []
         self.anomalies: List[Dict] = []
@@ -256,7 +259,7 @@ class LogAnalyzer:
             entry.anomalies.append({"type": "performance", "description": "Timeout detected in operation"})
 
         # Detect security issues
-        if any(pattern in entry.message.lower() for pattern in self.log_patterns["security_patterns"]):
+        if any(pattern in entry.message.lower() for pattern in self.log_patterns.get("security_patterns", [])):
             entry.anomalies.append({"type": "security", "description": "Security pattern detected"})
 
     def detect_anomalies(self) -> List[Dict]:

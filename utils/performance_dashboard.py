@@ -847,12 +847,14 @@ class ComprehensivePerformanceDashboard:
             IOError: If export fails
         """
         try:
-            if not hasattr(self, "performance_data") or not hasattr(self, "validation_results"):
+            # The collected series live in self.performance_metrics; the check used to look for
+            # a never-set `performance_data` attribute, so every export raised.
+            if not hasattr(self, "performance_metrics") or not hasattr(self, "validation_results"):
                 raise ValueError("No data available to export")
 
             # Prepare data for export
             export_data = {
-                "performance_metrics": getattr(self, "performance_data", {}),
+                "performance_metrics": getattr(self, "performance_metrics", []),
                 "validation_results": getattr(self, "validation_results", {}),
                 "system_metrics": getattr(self, "system_metrics", {}),
                 "export_timestamp": datetime.now().isoformat(),
@@ -898,53 +900,26 @@ class ComprehensivePerformanceDashboard:
 
             output_filename = filename or f"dashboard_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
 
-            # Convert nested data to flat structure for CSV
+            # Flatten to one row per record. The dashboard keeps each series as a list of
+            # record dicts; older callers passed {key: record}. The previous code assumed the
+            # dict form only and failed with AttributeError on every real export.
             csv_data = []
-
-            # Performance metrics
-            if "performance_metrics" in data:
-                for timestamp, metrics in data["performance_metrics"].items():
-                    csv_data.append(
-                        {
-                            "category": "performance",
-                            "timestamp": timestamp,
-                            "metric_name": "cpu_usage",
-                            "value": metrics.get("cpu_usage", "N/A"),
-                        }
-                    )
-                    csv_data.append(
-                        {
-                            "category": "performance",
-                            "timestamp": timestamp,
-                            "metric_name": "memory_usage",
-                            "value": metrics.get("memory_usage", "N/A"),
-                        }
-                    )
-
-            # Validation results
-            if "validation_results" in data:
-                for protocol, results in data["validation_results"].items():
-                    csv_data.append(
-                        {
-                            "category": "validation",
-                            "protocol": protocol,
-                            "result": str(results.get("status", "unknown")),
-                            "execution_time": results.get("execution_time", "N/A"),
-                        }
-                    )
-
-            # System metrics
-            if "system_metrics" in data:
-                for timestamp, metrics in data["system_metrics"].items():
-                    for metric_name, value in metrics.items():
-                        csv_data.append(
-                            {
-                                "category": "system",
-                                "timestamp": timestamp,
-                                "metric_name": metric_name,
-                                "value": str(value),
-                            }
-                        )
+            for category, key_name in (
+                ("performance_metrics", "timestamp"),
+                ("validation_results", "protocol"),
+                ("system_metrics", "timestamp"),
+            ):
+                series = data.get(category) or []
+                records = series.items() if isinstance(series, dict) else ((None, r) for r in series)
+                for key, record in records:
+                    row = {"category": category.split("_")[0]}
+                    if key is not None:
+                        row[key_name] = key
+                    if isinstance(record, dict):
+                        row.update({k: (v if isinstance(v, (int, float, str)) else str(v)) for k, v in record.items()})
+                    else:
+                        row["value"] = str(record)
+                    csv_data.append(row)
 
             df = pd.DataFrame(csv_data)
             df.to_csv(output_filename, index=False)

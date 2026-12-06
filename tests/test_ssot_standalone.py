@@ -1,425 +1,167 @@
-#!/usr/bin/env python3
-"""
-Standalone SSOT Core Test
+"""SSoTCore against the float64 reference (apgi_core.reference_v12), with input and configuration guards.
 
-This tests the SSOT core implementation without relying on the full
-apgi-validation environment (which requires YAML, etc.).
+This file previously exercised a private copy of SSoTCore defined inside the test module. That copy
+accepted NaN inputs and any timestep and diverged numerically from the reference, and it tested
+nothing that ships. Every test here runs the shipped apgi_core.ssot_core.SSoTCore.
 """
 
-import hashlib
-import sys
-from dataclasses import dataclass
-from typing import NamedTuple, Optional, Tuple
+import math
 
 import numpy as np
+import pytest
 
-# Constants
-M0 = np.sqrt(2 / np.pi)  # ~0.7979
-EPSILON_STAB = 1e-8
-PI_MIN = 0.1
-PI_MAX = 10.0
-THETA_FLOOR = 0.0
+from apgi_core import reference_v12 as ref
+from apgi_core.ssot_core import (
+    M0,
+    SamplingModel,
+    SSoTConfigError,
+    SSoTCore,
+    SSoTCoreConfig,
+    StepInput,
+)
 
-
-@dataclass
-class StepInput:
-    x_e: float
-    x_i: float
-
-
-@dataclass
-class StepOutput:
-    eps_e: float = 0.0
-    eps_i: float = 0.0
-    z_e: float = 0.0
-    z_i: float = 0.0
-    z_i_eff: float = 0.0
-    pi_e: float = 1.0
-    pi_i: float = 1.0
-    pi_e_eff: float = 1.0
-    pi_i_eff: float = 1.0
-    S_inst: float = 0.0
-    theta_eff: float = 0.35
-    B_prop: float = 0.0
-    B: int = 0
-    theta_new: float = 0.35
-    S_new: float = 0.0
-    config_hash: str = ""
-
-
-@dataclass
-class StepState:
-    x_hat_e: float = 0.0
-    x_hat_i: float = 0.0
-    mu_e: float = 0.0
-    mu_i: float = 0.0
-    sigma_e_sq: float = 1.0
-    sigma_i_sq: float = 1.0
-    mu_ref_e: float = 0.0
-    mu_ref_i: float = 0.0
-    sigma_ref_e: float = 1.0
-    sigma_ref_i: float = 1.0
-    pi_e: float = 1.0
-    pi_i: float = 1.0
-    pi_e_eff: float = 1.0
-    pi_i_eff: float = 1.0
-    pi_bar_e: float = 1.0
-    pi_bar_i: float = 1.0
-    theta: float = 0.35
-    S: float = 0.0
-    B_prev: int = 0
-    r: float = 0.0
-    t: int = 0
+CONFIGS = [
+    dict(),
+    dict(theta0=0.62, gamma_sig=7.5, r_max=10.0, rho_retain=0.3),
+    dict(
+        theta0=0.3,
+        gamma_sig=5.0,
+        r_max=5.0,
+        rho_retain=0.5,
+        eta_theta=0.5,
+        c1=2e-3,
+        c2=5e-3,
+        v1=1e-3,
+        v2=1e-3,
+        delta_reset=0.02,
+        eta_pred_e=0.05,
+        eta_pred_i=0.02,
+        pi_bar_e=1.4,
+        pi_bar_i=0.8,
+    ),
+    dict(dt=0.001, tau_S=0.2, tau_theta=10.0, t_window_e=1.0, t_window_i=2.0, pi_min=0.2, pi_max=5.0),
+]
 
 
-@dataclass
-class SSoTCoreConfig:
-    dt: float = 0.01
-    epsilon_stab: float = EPSILON_STAB
-    pi_min: float = PI_MIN
-    pi_max: float = PI_MAX
-    theta0: float = 0.35
-    theta_floor: float = THETA_FLOOR
-    tau_theta: float = 20.0
-    eta_theta: float = 0.001
-    tau_S: float = 0.3
-    gamma_sig: float = 7.5
-    r_max: float = 10.0
-    t_window_e: float = 5.0
-    t_window_i: float = 10.0
-    c1: float = 0.0
-    c2: float = 0.0
-    v1: float = 0.0
-    v2: float = 0.0
-    rho_retain: float = 1.0
-    delta_reset: float = 0.0
-    rng_seed: Optional[int] = None
-
-    @property
-    def lambda_S(self) -> float:
-        return 1.0 - np.exp(-self.dt / self.tau_S)
-
-    @property
-    def gamma_theta(self) -> float:
-        return 1.0 / self.tau_theta
-
-    @property
-    def alpha_EMA(self) -> float:
-        return 1.0 - np.exp(-self.dt / self.t_window_e)
+@pytest.mark.parametrize("overrides", CONFIGS)
+def test_ssot_core_is_bit_identical_to_reference(overrides):
+    """Same inputs and the same uniform draws: every logged quantity equals reference_v12.core_step exactly."""
+    cfg = SSoTCoreConfig(rng_seed=2026, **overrides)
+    core = SSoTCore(cfg)
+    rng = np.random.default_rng(7)
+    n = 600
+    x_e = rng.normal(0.0, 1.0, n) + 2.5 * ((np.arange(n) % 60) < 10)
+    x_i = rng.normal(0.0, 1.5, n)
+    u = np.random.default_rng(2026).random(n)
+    params = cfg.reference_params()
+    state, events = ref.core_state(params), 0
+    for t in range(n):
+        out = core.step(StepInput(float(x_e[t]), float(x_i[t])))
+        state, log = ref.core_step(state, float(x_e[t]), float(x_i[t]), params, float(u[t]))
+        for key in ("z_e", "z_i", "pi_e", "pi_i", "pi_e_eff", "pi_i_eff", "S_inst", "theta_eff", "B_prop", "B"):
+            assert getattr(out, key) == log[key], (t, key)
+        assert out.S_new == state["S"] and out.theta_new == state["theta"], t
+        events += out.B
+    assert core.state.S == state["S"] and core.state.theta == state["theta"]
+    assert len(core.trajectory) == n
 
 
-class SSoTCore:
-    """Minimal SSOT core for testing."""
-
-    def __init__(self, config: Optional[SSoTCoreConfig] = None):
-        self.config = config or SSoTCoreConfig()
-        self.rng = np.random.default_rng(self.config.rng_seed)
-        self.state = StepState(theta=self.config.theta0)
-        self.trajectory = []
-        self._stimulus_free_S_inst = []
-
-    def _step_06_drive(
-        self, z_e: float, z_i: float, pi_e_eff: float, pi_i_eff: float, pi_bar_e: float, pi_bar_i: float
-    ) -> float:
-        """Core drive equation: S_inst = Πᵉ_rel · |zᵉ|_ex + Πⁱ_rel · |zⁱ|_ex"""
-        pi_rel_e = pi_e_eff / (pi_bar_e + self.config.epsilon_stab)
-        pi_rel_i = pi_i_eff / (pi_bar_i + self.config.epsilon_stab)
-
-        z_abs_ex_e = np.abs(z_e) - M0
-        z_abs_ex_i = np.abs(z_i) - M0
-
-        S_inst = pi_rel_e * z_abs_ex_e + pi_rel_i * z_abs_ex_i
-
-        return S_inst
-
-    def _step_08_propensity(self, S: float, theta_eff: float) -> float:
-        """Propensity: B_t = σ(γ_sig · [S - θ_eff])"""
-        logit_arg = self.config.gamma_sig * (S - theta_eff)
-        B_t = 1.0 / (1.0 + np.exp(-logit_arg))
-        return B_t
-
-    def _step_09_sample(self, B_t: float) -> int:
-        """Hazard sampling: P(B=1) = 1 - exp(-r_max · B_t · dt)"""
-        hazard_rate = self.config.r_max * B_t * self.config.dt
-        prob_ignition = 1.0 - np.exp(-hazard_rate)
-        B = int(self.rng.random() < prob_ignition)
-        return B
-
-    def null_point_check(self) -> Tuple[float, float, bool]:
-        """Verify stimulus-free mean of S_inst ≈ 0."""
-        if not self._stimulus_free_S_inst:
-            return 0.0, 0.0, True
-
-        S_inst_free = np.array(self._stimulus_free_S_inst)
-        mean = float(np.mean(S_inst_free))
-        std = float(np.std(S_inst_free))
-        passes = abs(mean) < 0.01
-
-        return mean, std, passes
-
-    def step_simple(self, inp: StepInput) -> StepOutput:
-        """Simplified single step for testing."""
-        output = StepOutput()
-
-        # Errors
-        output.eps_e = inp.x_e - self.state.x_hat_e
-        output.eps_i = inp.x_i - self.state.x_hat_i
-
-        # Update running stats FIRST (for reference statistics on next step)
-        alpha_e = 1.0 - np.exp(-self.config.dt / self.config.t_window_e)
-        alpha_i = 1.0 - np.exp(-self.config.dt / self.config.t_window_i)
-
-        self.state.sigma_e_sq = (1.0 - alpha_e) * self.state.sigma_e_sq + alpha_e * (
-            output.eps_e - self.state.mu_e
-        ) ** 2
-        self.state.mu_e = (1.0 - alpha_e) * self.state.mu_e + alpha_e * output.eps_e
-
-        self.state.sigma_i_sq = (1.0 - alpha_i) * self.state.sigma_i_sq + alpha_i * (
-            output.eps_i - self.state.mu_i
-        ) ** 2
-        self.state.mu_i = (1.0 - alpha_i) * self.state.mu_i + alpha_i * output.eps_i
-
-        # Update reference statistics (for next step's standardization)
-        self.state.mu_ref_e = (1.0 - alpha_e) * self.state.mu_ref_e + alpha_e * self.state.mu_e
-        self.state.sigma_ref_e = (1.0 - alpha_e) * self.state.sigma_ref_e + alpha_e * np.sqrt(self.state.sigma_e_sq)
-
-        self.state.mu_ref_i = (1.0 - alpha_i) * self.state.mu_ref_i + alpha_i * self.state.mu_i
-        self.state.sigma_ref_i = (1.0 - alpha_i) * self.state.sigma_ref_i + alpha_i * np.sqrt(self.state.sigma_i_sq)
-
-        # Standardization
-        output.z_e = (output.eps_e - self.state.mu_ref_e) / (self.state.sigma_ref_e + EPSILON_STAB)
-        output.z_i = (output.eps_i - self.state.mu_ref_i) / (self.state.sigma_ref_i + EPSILON_STAB)
-        output.z_i_eff = output.z_i
-
-        # Precision (clamped)
-        pi_raw_e = 1.0 / (self.state.sigma_e_sq + EPSILON_STAB)
-        pi_raw_i = 1.0 / (self.state.sigma_i_sq + EPSILON_STAB)
-        output.pi_e = np.clip(pi_raw_e, PI_MIN, PI_MAX)
-        output.pi_i = np.clip(pi_raw_i, PI_MIN, PI_MAX)
-        output.pi_e_eff = output.pi_e
-        output.pi_i_eff = output.pi_i
-
-        # Update running means for relative precision
-        self.state.pi_bar_e = 0.99 * self.state.pi_bar_e + 0.01 * output.pi_e_eff
-        self.state.pi_bar_i = 0.99 * self.state.pi_bar_i + 0.01 * output.pi_i_eff
-
-        # Drive (core test)
-        output.S_inst = self._step_06_drive(
-            output.z_e, output.z_i, output.pi_e_eff, output.pi_i_eff, self.state.pi_bar_e, self.state.pi_bar_i
-        )
-
-        # Propensity and sampling
-        output.theta_eff = self.state.theta
-        output.B_prop = self._step_08_propensity(self.state.S, output.theta_eff)
-        output.B = self._step_09_sample(output.B_prop)
-
-        # Accumulation
-        lambda_S = self.config.lambda_S
-        output.S_new = (1.0 - lambda_S) * self.state.S + lambda_S * output.S_inst
-
-        # Threshold update (simple version)
-        decay_factor = np.exp(-self.config.dt / self.config.tau_theta)
-        output.theta_new = self.config.theta0 + (self.state.theta - self.config.theta0) * decay_factor
-        output.theta_new = max(THETA_FLOOR, output.theta_new)
-
-        # State update
-        self.state.theta = output.theta_new
-        self.state.S = output.S_new
-        self.state.B_prev = output.B
-        self.state.t += 1
-
-        # Track null point
-        if np.allclose([inp.x_e, inp.x_i], 0.0):
-            self._stimulus_free_S_inst.append(output.S_inst)
-
-        return output
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(dt=float("nan")),
+        dict(dt=0.0),
+        dict(dt=0.05),  # EQ-STEP-1: dt > τ_S/10
+        dict(tau_S=-0.3),
+        dict(theta_floor=0.1),  # SSOT §10.1 prohibited shortcut
+        dict(theta_floor=-0.5),
+        dict(theta0=0.0),
+        dict(pi_min=5.0, pi_max=1.0),
+        dict(pi_min=0.0),
+        dict(rho_retain=1.5),
+        dict(eta_theta=-1e-3),
+        dict(c1=-0.1),
+        dict(gamma_sig=float("inf")),
+        dict(r_max=0.0),
+        dict(eta_pred_e=0.25),  # EQ-PRED-1: η_pred·Π_max < 2
+        dict(sampling_model=SamplingModel.TRIAL_WINDOW),  # per-step Bernoulli prohibited (§10.1)
+        dict(t_window_e=True),
+        dict(rng_seed=1.5),
+    ],
+)
+def test_invalid_configuration_is_rejected(bad):
+    with pytest.raises(SSoTConfigError):
+        SSoTCoreConfig(**bad)
 
 
-# ============================================================================
-# Tests
-# ============================================================================
+def test_reassigned_invalid_configuration_is_rejected_before_the_step():
+    core = SSoTCore(SSoTCoreConfig(rng_seed=1))
+    core.step(StepInput(0.2, -0.1))
+    before = (core.state.S, core.state.theta, core.state.t, len(core.trajectory))
+    core.config.theta_floor = 0.05
+    with pytest.raises(SSoTConfigError):
+        core.step(StepInput(0.2, -0.1))
+    core.config.theta_floor = 0.0
+    core.config.dt = 1.0
+    with pytest.raises(SSoTConfigError):
+        core.step(StepInput(0.2, -0.1))
+    assert (core.state.S, core.state.theta, core.state.t, len(core.trajectory)) == before
+
+
+@pytest.mark.parametrize("x", [float("nan"), float("inf"), -float("inf"), "1.0", None, True])
+def test_non_finite_or_non_numeric_input_is_rejected_and_state_unchanged(x):
+    core = SSoTCore(SSoTCoreConfig(rng_seed=3))
+    core.step(StepInput(0.5, 0.5))
+    before = (core.state.S, core.state.theta, core.state.t, dict(core._ref_state))
+    with pytest.raises(ref.NonFiniteInputError):
+        core.step(StepInput(x, 0.0))
+    with pytest.raises(ref.NonFiniteInputError):
+        core.step(StepInput(0.0, x))
+    assert (core.state.S, core.state.theta, core.state.t) == before[:3]
+    assert core._ref_state == before[3]
 
 
 def test_tc04_core_drive():
-    """TC-04: Core drive computation."""
-    core = SSoTCore(SSoTCoreConfig())
-
-    # Test exteroceptive only
-    z_e, z_i = 2.0, 0.0
-    S_inst = core._step_06_drive(z_e, z_i, 1.0, 1.0, 1.0, 1.0)
-    expected = (2.0 - M0) + (0.0 - M0)
-    assert np.isclose(S_inst, expected, atol=1e-9), f"TC-04 FAIL: S_inst {S_inst} != expected {expected}"
-    print("✓ TC-04: Core drive (exteroceptive)")
-
-    # Test interoceptive only
-    z_e, z_i = 0.0, 2.0
-    S_inst = core._step_06_drive(z_e, z_i, 1.0, 1.0, 1.0, 1.0)
-    expected = (0.0 - M0) + (2.0 - M0)
-    assert np.isclose(S_inst, expected, atol=1e-9), f"TC-04 FAIL: S_inst {S_inst} != expected {expected}"
-    print("✓ TC-04: Core drive (interoceptive)")
+    core = SSoTCore()
+    assert core._step_06_drive(2.0, 0.0, 1.0, 1.0, 1.0, 1.0) == pytest.approx((2.0 - M0) + (0.0 - M0))
+    assert core._step_06_drive(0.0, -1.5, 2.0, 1.0, 1.0, 1.0) == pytest.approx(2.0 * (0.0 - M0) + (1.5 - M0))
 
 
 def test_tc05_boundary():
-    """TC-05: Boundary behavior at threshold."""
-    core = SSoTCore(SSoTCoreConfig())
-
-    # B_t = 0.5 at S = θ_eff
-    B_t = core._step_08_propensity(0.5, 0.5)
-    assert np.isclose(B_t, 0.5, atol=1e-9), f"TC-05 FAIL: B_t at threshold {B_t} != 0.5"
-    print("✓ TC-05: Propensity = 0.5 at threshold")
-
-    # B_t → 1 above, 0 below
-    B_t_high = core._step_08_propensity(10.0, 0.5)
-    B_t_low = core._step_08_propensity(-10.0, 0.5)
-    assert B_t_high > 0.99 and B_t_low < 0.01, f"TC-05 FAIL: B_t extremes ({B_t_high}, {B_t_low}) not ≈(1, 0)"
-    print("✓ TC-05: Propensity extremes correct")
+    core = SSoTCore(SSoTCoreConfig(gamma_sig=7.5))
+    assert core._step_08_propensity(0.4, 0.4) == 0.5
+    assert core._step_08_propensity(5.0, 0.4) > 0.99 and core._step_08_propensity(-5.0, 0.4) < 0.01
 
 
 def test_tc07_null_point():
-    """TC-07: Null-point verification (stimulus-free mean = 0).
-
-    Mathematical property (SSOT §7.5):
-    S_inst(t) = Πᵉ_rel · |zᵉ|_ex + Πⁱ_rel · |zⁱ|_ex
-    where |z|_ex = |z| - m₀ and m₀ = √(2/π)
-
-    For zero-mean, symmetric input: E[|z|] = m₀, so E[|z|_ex] = 0
-    Therefore: E[S_inst] = 0
-
-    This test verifies the pure mathematical property at the core level
-    with pre-calibrated reference statistics matching the input distribution.
-    """
-    core = SSoTCore(SSoTCoreConfig(rng_seed=42))
-
-    # Pre-calibrate reference statistics to match N(0, 1) standard normal
-    core.state.mu_ref_e = 0.0
-    core.state.mu_ref_i = 0.0
-    core.state.sigma_ref_e = 1.0
-    core.state.sigma_ref_i = 1.0
-    core.state.pi_bar_e = 1.0
-    core.state.pi_bar_i = 1.0
-
-    # Test the core drive function directly with controlled inputs
-    # For z values sampled from standard normal, E[|z|] ≈ m₀
-    rng = np.random.default_rng(42)
-    z_values_e = rng.standard_normal(10000)  # Larger sample for convergence
-    z_values_i = rng.standard_normal(10000)
-
-    # Compute S_inst for each z with pi_rel = 1
-    S_inst_values = []
-    for z_e, z_i in zip(z_values_e, z_values_i):
-        # Drive with both channels, pi_rel = 1 for both
-        # With properly calibrated reference stats, this should center at zero
-        S_inst = core._step_06_drive(z_e, z_i, 1.0, 1.0, 1.0, 1.0)
-        S_inst_values.append(S_inst)
-
-    # Theoretical check: E[|z| - m₀] should be near zero for each channel
-    abs_z_e_mean = np.mean(np.abs(z_values_e))
-    abs_z_i_mean = np.mean(np.abs(z_values_i))
-    abs_z_ex_e_mean = abs_z_e_mean - M0
-    abs_z_ex_i_mean = abs_z_i_mean - M0
-
-    S_inst_array = np.array(S_inst_values)
-    S_inst_mean = float(np.mean(S_inst_array))
-    S_inst_std = float(np.std(S_inst_array))
-
-    # Expected: E[S_inst] = E[|z_e|_ex] + E[|z_i|_ex] ≈ 0 + 0 = 0
-    expected_S_inst_mean = abs_z_ex_e_mean + abs_z_ex_i_mean
-
-    print(f"   E[|z_e|] from {len(z_values_e)} samples: {abs_z_e_mean:.6f}")
-    print(f"   E[|z_i|] from {len(z_values_i)} samples: {abs_z_i_mean:.6f}")
-    print(f"   M0 = √(2/π): {M0:.6f}")
-    print(f"   Expected E[S_inst] = E[|z_e|_ex] + E[|z_i|_ex]: {expected_S_inst_mean:.6f}")
-    print(f"   Observed E[S_inst]: {S_inst_mean:.6f}")
-    print(f"   Std[S_inst]: {S_inst_std:.6f}")
-
-    # Therefore E[S_inst] should be close to 0
-    assert abs(S_inst_mean) < 0.02, f"TC-07 FAIL: E[S_inst] {S_inst_mean:.6f} has bias (std={S_inst_std:.6f})"
-
-    print("✓ TC-07: Null-point property verified (E[S_inst] ≈ 0 for zero-mean input)")
+    core = SSoTCore()
+    rng = np.random.default_rng(11)
+    values = [core._step_06_drive(e, i, 1.0, 1.0, 1.0, 1.0) for e, i in rng.standard_normal((20000, 2))]
+    assert abs(float(np.mean(values))) < 0.02
 
 
 def test_tc09_sign_symmetry():
-    """TC-09: Sign symmetry of equal-magnitude opposite-sign errors."""
-    core = SSoTCore(SSoTCoreConfig())
-
-    z_pos = 1.5
-    z_neg = -1.5
-
-    # Same error signs
-    S_pos_pos = core._step_06_drive(z_pos, z_pos, 1.0, 1.0, 1.0, 1.0)
-
-    # Opposite signs
-    S_neg_neg = core._step_06_drive(z_neg, z_neg, 1.0, 1.0, 1.0, 1.0)
-
-    # Magnitudes should equal
-    assert np.isclose(
-        abs(S_pos_pos), abs(S_neg_neg), atol=1e-9
-    ), f"TC-09 FAIL: sign symmetry {S_pos_pos} != {S_neg_neg}"
-    print("✓ TC-09: Sign symmetry verified")
+    core = SSoTCore()
+    for z in (0.3, 1.0, 2.7):
+        assert core._step_06_drive(z, -z, 1.3, 0.7, 1.0, 1.0) == core._step_06_drive(-z, z, 1.3, 0.7, 1.0, 1.0)
 
 
-def test_tc14_operating_point():
-    """TC-14: OP-V12 operating point parameters."""
-    config = SSoTCoreConfig(theta0=0.62, gamma_sig=7.5, r_max=10.0)
-
-    # Verify soft floor
-    logit_arg = -config.gamma_sig * config.theta0
-    floor = 1.0 / (1.0 + np.exp(-logit_arg))
-
-    assert np.isclose(floor, 0.0095, atol=0.0001), f"TC-14 FAIL: soft floor {floor:.6f} != 0.0095"
-    print(f"✓ TC-14: OP-V12 soft floor {floor:.6f} ≈ 0.0095")
-
-    # Gamma * theta product
-    product = config.gamma_sig * config.theta0
-    assert np.isclose(product, 4.65, atol=0.01), f"TC-14 FAIL: γ·θ product {product} != 4.65"
-    print(f"✓ TC-14: OP-V12 γ·θ = {product} ≈ 4.65")
+def test_tc14_operating_point_and_floor_report():
+    cfg = SSoTCoreConfig(theta0=0.62, gamma_sig=7.5, r_max=10.0)
+    op = ref.operating_point(cfg.gamma_sig, cfg.theta0, cfg.r_max)
+    assert op["gamma_sig_theta0"] == pytest.approx(4.65) and op["propensity_floor"] == pytest.approx(0.0095, abs=1e-4)
+    core = SSoTCore(cfg)
+    for _ in range(50):
+        core.step(StepInput(0.0, 0.0))
+    rep = core.floor_report()
+    assert rep == {"theta_floor": 0.0, "steps": 50, "floor_bound_steps": 0}
 
 
 def test_m0_constant():
-    """Verify M0 = √(2/π) constant."""
-    expected = np.sqrt(2 / np.pi)
-    assert np.isclose(M0, 0.7979, atol=0.0001), f"M0 value {M0} not ≈ 0.7979"
-    print(f"✓ M0 constant = {M0:.6f} ≈ √(2/π)")
+    assert M0 == pytest.approx(math.sqrt(2 / math.pi)) and M0 == pytest.approx(ref.M0)
 
 
-# ============================================================================
-# Main
-# ============================================================================
-
-
-def main():
-    print("\n" + "=" * 70)
-    print("SSOT CORE CONFORMANCE TESTS (Standalone)")
-    print("=" * 70)
-    print(f"\nM0 (stimulus-free |z| mean) = {M0:.6f} (expect √(2/π) ≈ 0.7979)")
-    print()
-
-    try:
-        test_m0_constant()
-        test_tc04_core_drive()
-        test_tc05_boundary()
-        test_tc07_null_point()
-        test_tc09_sign_symmetry()
-        test_tc14_operating_point()
-
-        print("\n" + "=" * 70)
-        print("ALL TESTS PASSED ✓")
-        print("=" * 70)
-        return 0
-
-    except AssertionError as e:
-        print(f"\n✗ TEST FAILED: {e}")
-        print("=" * 70)
-        return 1
-
-    except Exception as e:
-        print(f"\n✗ UNEXPECTED ERROR: {e}")
-        import traceback
-
-        traceback.print_exc()
-        print("=" * 70)
-        return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+def test_config_hash_is_stable_and_sensitive():
+    a, b = SSoTCore(SSoTCoreConfig(rng_seed=1)), SSoTCore(SSoTCoreConfig(rng_seed=1))
+    assert a._config_hash() == b._config_hash()
+    assert a._config_hash() != SSoTCore(SSoTCoreConfig(rng_seed=1, theta0=0.4))._config_hash()

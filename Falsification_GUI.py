@@ -1153,13 +1153,13 @@ class ProtocolRunnerGUI:
             label.grid(row=row, column=0, sticky=tk.W, padx=(0, 10), pady=2)
 
             if param_config["type"] == "float":
-                var_float = tk.DoubleVar(value=param_config["default"])
+                var: tk.Variable = tk.DoubleVar(value=param_config["default"])
                 widget = tk.Spinbox(
                     self.params_scrollable_frame,
                     from_=param_config["min"],
                     to=param_config["max"],
                     increment=(param_config["max"] - param_config["min"]) / 100,
-                    textvariable=var_float,
+                    textvariable=var,
                     width=15,
                     validate="key",
                     validatecommand=(
@@ -1170,13 +1170,13 @@ class ProtocolRunnerGUI:
                     ),
                 )
             elif param_config["type"] == "int":
-                var_int = tk.IntVar(value=param_config["default"])  # type: ignore[assignment]
+                var = tk.IntVar(value=param_config["default"])
                 widget = tk.Spinbox(
                     self.params_scrollable_frame,
                     from_=param_config["min"],
                     to=param_config["max"],
                     increment=1,
-                    textvariable=var_int,
+                    textvariable=var,
                     width=15,
                     validate="key",
                     validatecommand=(

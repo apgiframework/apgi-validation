@@ -97,8 +97,14 @@ run-script:
 list-scripts:
 	find . -type f -name '*.py' -not -path './.venv/*' -not -path './.git/*' | sort
 
+# Headless suite, then the GUI operation tests on a real display (xvfb-run on Linux);
+# the 55% coverage gate (pytest.ini) is enforced on the combined data, as in CI.
 test:
-	python3 -m pytest -m "not slow"
+	python3 -m pytest -m "not slow" --cov-fail-under=0
+	APGI_REAL_TKINTER=1 $(XVFB) python3 -m pytest -p no:randomly --cov-append \
+		tests/test_gui_real_tk_operation.py tests/test_gui_smoke_cross_platform.py tests/test_gui_coverage_improvement.py
+
+XVFB := $(shell command -v xvfb-run >/dev/null 2>&1 && echo "xvfb-run -a")
 
 test-fast:
 	@echo "Running fast test suite (< 5 minutes)..."
@@ -114,7 +120,7 @@ test-full:
 
 gui-smoke:
 	@echo "Instantiating every GUI against a real display..."
-	APGI_REAL_TKINTER=1 python3 -m pytest tests/test_gui_smoke_cross_platform.py -v --no-cov
+	APGI_REAL_TKINTER=1 $(XVFB) python3 -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v --no-cov
 
 # Checks are gates, not suggestions: each one fails the target on error.
 # These previously ended in `|| true` or `--exit-zero`, so `make lint` could

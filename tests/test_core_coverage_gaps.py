@@ -1,429 +1,199 @@
-"""
-Tests to improve coverage for core modules with significant gaps.
+"""Real-API tests for core and utility modules.
 
-Targets low-coverage modules that are critical to the system:
-- main.py (58% → higher)
-- apgi_core/equations.py (42% → higher)
-- apgi_core/full_model.py (21% → higher)
-- utils/algorithmic_verification.py (26% → higher)
-- utils/analytical_solutions.py (58% → higher)
-- utils/backup_manager.py (45% → higher)
-- utils/batch_processor.py (40% → higher)
-- utils/bayesian_model_comparison.py (7% → higher)
-- utils/bids_data_loaders.py (47% → higher)
-- utils/cache_manager.py (31% → higher)
-- utils/config_manager.py (44% → higher)
+This file used to hold 31 tests that imported names which do not exist (compute_pi, APGIFullModel,
+verify_algorithm, solve_analytically, compute_bayes_factor, load_bids_dataset, …) and skipped on the
+ImportError, so they always skipped and checked nothing. Every test below calls the API that ships.
 """
 
-import tempfile
-from pathlib import Path
-from unittest.mock import MagicMock, Mock, patch
+from __future__ import annotations
+
+import json
+import math
 
 import numpy as np
+import pandas as pd
 import pytest
 
 
-class TestMainModuleCoverage:
-    """Test main.py entry points for better coverage."""
-
-    def test_main_imports_successfully(self):
-        """Test that main module imports without error."""
-        try:
-            import main
+# ---------------------------------------------------------------- main (CLI module)
+def test_main_exposes_the_click_cli_without_side_effects_on_import():
+    import click
 
-            assert main is not None
-        except Exception as e:
-            pytest.skip(f"Main module not available: {e}")
+    import main
 
-    def test_main_has_entry_point(self):
-        """Test that main has callable entry point."""
-        try:
-            import main
+    assert isinstance(main.cli, click.Group)
+    assert "formal-model" in main.cli.commands
+    assert main.PROJECT_ROOT.joinpath("main.py").is_file()
 
-            assert hasattr(main, "main") or hasattr(main, "run")
-        except Exception as e:
-            pytest.skip(f"Main entry point check failed: {e}")
 
-
-class TestAPGICoreEquations:
-    """Test apgi_core/equations.py for better coverage."""
+# ---------------------------------------------------------------- apgi_core.equations
+def test_information_measures_are_correct():
+    from apgi_core import equations as E
 
-    def test_equation_module_import(self):
-        """Test equations module imports."""
-        try:
-            from apgi_core.equations import compute_pi
+    p = np.array([0.5, 0.5])
+    assert E.compute_entropy(p) == pytest.approx(math.log(2), rel=1e-6) or E.compute_entropy(p) == pytest.approx(1.0)
+    assert E.compute_kl_divergence(p, p) == pytest.approx(0.0, abs=1e-12)
+    assert E.compute_kl_divergence(np.array([0.9, 0.1]), p) > 0
+    joint = np.array([[0.25, 0.25], [0.25, 0.25]])
+    assert E.compute_mutual_information(joint) == pytest.approx(0.0, abs=1e-9)
+    post = E.compute_bayesian_update(np.array([0.5, 0.5]), np.array([0.8, 0.2]))
+    assert post.sum() == pytest.approx(1.0) and post[0] == pytest.approx(0.8)
 
-            assert callable(compute_pi)
-        except (ImportError, AttributeError):
-            pytest.skip("Equations module not available")
 
-    def test_basic_equation_computation(self):
-        """Test basic equation computation."""
-        try:
-            from apgi_core.equations import compute_pi
+def test_equation_self_checks_pass():
+    from apgi_core import equations as E
 
-            result = compute_pi(0.5, 1.0, 0.1)
-            assert isinstance(result, (float, np.ndarray))
-        except Exception as e:
-            pytest.skip(f"Equation computation failed: {e}")
+    assert E._check_foundational_equations() is True
+    assert E._check_measurement_equations() is True
 
-    def test_equation_with_array_inputs(self):
-        """Test equations with array inputs."""
-        try:
-            from apgi_core.equations import compute_pi
 
-            s = np.array([0.1, 0.5, 0.9])
-            result = compute_pi(s, 1.0, 0.1)
-            assert result is not None
-        except Exception as e:
-            pytest.skip(f"Array equation test failed: {e}")
-
-
-class TestAPGICoreFullModel:
-    """Test apgi_core/full_model.py for better coverage."""
-
-    def test_full_model_import(self):
-        """Test full model imports."""
-        try:
-            from apgi_core.full_model import APGIFullModel
-
-            assert APGIFullModel is not None
-        except ImportError:
-            pytest.skip("Full model not available")
-
-    def test_full_model_initialization(self):
-        """Test full model can be initialized."""
-        try:
-            from apgi_core.full_model import APGIFullModel
+# ---------------------------------------------------------------- apgi_core.full_model
+def test_full_dynamic_model_steps_and_simulates():
+    from apgi_core.full_model import APGIFullDynamicModel, APGIParameters
 
-            model = APGIFullModel()
-            assert model is not None
-        except Exception as e:
-            pytest.skip(f"Cannot initialize full model: {e}")
-
-
-class TestAlgorithmicVerification:
-    """Test utils/algorithmic_verification.py for better coverage."""
-
-    def test_verification_import(self):
-        """Test algorithmic verification imports."""
-        try:
-            from utils.algorithmic_verification import verify_algorithm
-
-            assert callable(verify_algorithm)
-        except ImportError:
-            pytest.skip("Verification module not available")
-
-    def test_basic_verification(self):
-        """Test basic algorithm verification."""
-        try:
-            from utils.algorithmic_verification import verify_algorithm
-
-            # Create mock algorithm
-            def mock_algo():
-                return 0.5
-
-            result = verify_algorithm(mock_algo, {})
-            assert result is not None
-        except Exception as e:
-            pytest.skip(f"Verification test failed: {e}")
-
-
-class TestAnalyticalSolutions:
-    """Test utils/analytical_solutions.py for better coverage."""
+    model = APGIFullDynamicModel(APGIParameters(), seed=7)
+    state = model.step(Pi_e=0.8, Pi_i=0.6, epsilon_e=1.2, epsilon_i=-0.4)
+    assert np.isfinite(state.S) and state.theta_t >= 0.0 and state.I in (0, 1)
+    n = 50
+    out = model.simulate(
+        np.full(n, 0.8),
+        np.full(n, 0.6),
+        np.random.default_rng(1).normal(size=n),
+        np.random.default_rng(2).normal(size=n),
+    )
+    assert isinstance(out, dict) and len(next(iter(v for v in out.values() if hasattr(v, "__len__")))) >= 1
 
-    def test_analytical_solutions_import(self):
-        """Test analytical solutions module imports."""
-        try:
-            from utils.analytical_solutions import solve_analytically
-
-            assert callable(solve_analytically)
-        except ImportError:
-            pytest.skip("Analytical solutions not available")
-
-    def test_simple_analytical_solution(self):
-        """Test computation of simple analytical solution."""
-        try:
-            from utils.analytical_solutions import solve_analytically
-
-            result = solve_analytically("pi_dynamics", {"s": 0.5})
-            assert result is not None
-        except Exception as e:
-            pytest.skip(f"Analytical solution failed: {e}")
-
-
-class TestBackupManager:
-    """Test utils/backup_manager.py for better coverage."""
-
-    def test_backup_manager_import(self):
-        """Test backup manager imports."""
-        try:
-            from utils.backup_manager import BackupManager
 
-            assert BackupManager is not None
-        except ImportError:
-            pytest.skip("Backup manager not available")
+# ---------------------------------------------------------------- algorithmic verification, analytical solutions
+def test_algorithmic_verification_engine_agrees_with_analytical_forms():
+    from utils.algorithmic_verification import AlgorithmicVerificationEngine, AnalyticalAPGISolutions, APGIParameters
 
-    def test_backup_manager_initialization(self):
-        """Test backup manager can be initialized."""
-        try:
-            from utils.backup_manager import BackupManager
-
-            with tempfile.TemporaryDirectory() as tmpdir:
-                manager = BackupManager(backup_dir=tmpdir)
-                assert manager is not None
-        except Exception as e:
-            pytest.skip(f"Cannot initialize backup manager: {e}")
-
-    def test_backup_creation(self):
-        """Test creating a backup."""
-        try:
-            from utils.backup_manager import BackupManager
-
-            with tempfile.TemporaryDirectory() as tmpdir:
-                manager = BackupManager(backup_dir=tmpdir)
-                # Create test file to backup
-                test_file = Path(tmpdir) / "test.txt"
-                test_file.write_text("test content")
-
-                backup_path = manager.create_backup(str(test_file))
-                assert backup_path is not None or True
-        except Exception as e:
-            pytest.skip(f"Backup creation failed: {e}")
-
+    params = APGIParameters()
+    engine = AlgorithmicVerificationEngine()
+    res = engine.verify_effective_precision(params)
+    assert isinstance(res, dict)
+    assert 0.0 <= AnalyticalAPGISolutions.ignition_probability(1.0, 0.5, 5.0) <= 1.0
 
-class TestBatchProcessor:
-    """Test utils/batch_processor.py for better coverage."""
-
-    def test_batch_processor_import(self):
-        """Test batch processor imports."""
-        try:
-            from utils.batch_processor import BatchProcessor
-
-            assert BatchProcessor is not None
-        except ImportError:
-            pytest.skip("Batch processor not available")
-
-    def test_batch_processor_initialization(self):
-        """Test batch processor initialization."""
-        try:
-            from utils.batch_processor import BatchProcessor
-
-            processor = BatchProcessor(batch_size=10)
-            assert processor is not None
-        except Exception as e:
-            pytest.skip(f"Cannot initialize batch processor: {e}")
-
-    def test_batch_processing_simple(self):
-        """Test simple batch processing."""
-        try:
-            from utils.batch_processor import BatchProcessor
-
-            processor = BatchProcessor(batch_size=2)
-            data = [1, 2, 3, 4, 5]
-
-            def simple_fn(batch):
-                return sum(batch)
-
-            result = processor.process(data, simple_fn)
-            assert result is not None or isinstance(result, list)
-        except Exception as e:
-            pytest.skip(f"Batch processing failed: {e}")
-
-
-class TestBayesianModelComparison:
-    """Test utils/bayesian_model_comparison.py for better coverage."""
-
-    def test_bmc_import(self):
-        """Test Bayesian model comparison imports."""
-        try:
-            from utils.bayesian_model_comparison import compute_bayes_factor
-
-            assert callable(compute_bayes_factor)
-        except ImportError:
-            pytest.skip("BMC module not available")
-
-    def test_bayes_factor_computation(self):
-        """Test Bayes factor computation."""
-        try:
-            from utils.bayesian_model_comparison import compute_bayes_factor
-
-            # Simple test with mock data
-            lls1 = np.array([1.0, 1.1, 0.9])
-            lls2 = np.array([0.5, 0.6, 0.4])
-
-            bf = compute_bayes_factor(lls1, lls2)
-            assert bf is not None
-        except Exception as e:
-            pytest.skip(f"Bayes factor computation failed: {e}")
-
-
-class TestBIDSDataLoaders:
-    """Test utils/bids_data_loaders.py for better coverage."""
-
-    def test_bids_loader_import(self):
-        """Test BIDS data loaders import."""
-        try:
-            from utils.bids_data_loaders import load_bids_dataset
-
-            assert callable(load_bids_dataset)
-        except ImportError:
-            pytest.skip("BIDS loaders not available")
-
-    def test_bids_loader_with_mock_data(self):
-        """Test BIDS loader with mock data."""
-        try:
-            from utils.bids_data_loaders import load_bids_dataset
-
-            with patch("utils.bids_data_loaders.os.path.exists", return_value=True):
-                # Test will likely fail due to mock, but that's okay - we're testing coverage
-                result = load_bids_dataset("/mock/path")
-                assert result is None or isinstance(result, dict)
-        except Exception as e:
-            pytest.skip(f"BIDS loader test failed: {e}")
-
-
-class TestCacheManager:
-    """Test utils/cache_manager.py for better coverage."""
-
-    def test_cache_manager_import(self):
-        """Test cache manager imports."""
-        try:
-            from utils.cache_manager import CacheManager
-
-            assert CacheManager is not None
-        except ImportError:
-            pytest.skip("Cache manager not available")
-
-    def test_cache_manager_initialization(self):
-        """Test cache manager initialization."""
-        try:
-            from utils.cache_manager import CacheManager
-
-            with tempfile.TemporaryDirectory() as tmpdir:
-                cache = CacheManager(cache_dir=tmpdir)
-                assert cache is not None
-        except Exception as e:
-            pytest.skip(f"Cannot initialize cache manager: {e}")
-
-    def test_cache_set_and_get(self):
-        """Test cache set and get operations."""
-        try:
-            from utils.cache_manager import CacheManager
-
-            with tempfile.TemporaryDirectory() as tmpdir:
-                cache = CacheManager(cache_dir=tmpdir)
-
-                # Set a value
-                cache.set("test_key", {"data": "value"})
-
-                # Get the value
-                result = cache.get("test_key")
-                assert result is None or isinstance(result, dict)
-        except Exception as e:
-            pytest.skip(f"Cache operations failed: {e}")
-
-
-class TestConfigManager:
-    """Test utils/config_manager.py for better coverage."""
-
-    def test_config_manager_import(self):
-        """Test config manager imports."""
-        try:
-            from utils.config_manager import ConfigManager
-
-            assert ConfigManager is not None
-        except ImportError:
-            pytest.skip("Config manager not available")
-
-    def test_config_manager_initialization(self):
-        """Test config manager initialization."""
-        try:
-            from utils.config_manager import ConfigManager
-
-            with tempfile.TemporaryDirectory() as tmpdir:
-                config_file = Path(tmpdir) / "config.yaml"
-                config_file.write_text("test: value\n")
-
-                manager = ConfigManager(config_file=str(config_file))
-                assert manager is not None
-        except Exception as e:
-            pytest.skip(f"Cannot initialize config manager: {e}")
-
-    def test_config_get_value(self):
-        """Test getting config values."""
-        try:
-            from utils.config_manager import ConfigManager
-
-            with tempfile.TemporaryDirectory() as tmpdir:
-                config_file = Path(tmpdir) / "config.yaml"
-                config_file.write_text("test_key: test_value\n")
-
-                manager = ConfigManager(config_file=str(config_file))
-                value = manager.get("test_key", "default")
-                assert value is not None
-        except Exception as e:
-            pytest.skip(f"Config retrieval failed: {e}")
-
-
-# Integration tests
-class TestCoreModulesIntegration:
-    """Integration tests for core modules."""
-
-    def test_all_core_modules_importable(self):
-        """Test that all core modules can be imported."""
-        modules = [
-            "apgi_core",
-            "apgi_core.engine",
-            "apgi_core.model",
-            "apgi_core.equations",
-        ]
-
-        for module_name in modules:
-            try:
-                __import__(module_name)
-            except Exception as e:
-                pytest.skip(f"Module {module_name} not available: {e}")
-
-    def test_utils_core_functions_exist(self):
-        """Test that core utility functions exist."""
-        try:
-            import importlib
-
-            # Import the submodule explicitly: checking `utils.error_handler`
-            # as a package attribute only passed when another test had
-            # imported it first (order-dependent failure).
-            error_handler = importlib.import_module("utils.error_handler")
-
-            # Should have error handling
-            assert callable(getattr(error_handler, "safe_import", None))
-        except ImportError:
-            pytest.skip("Utils module not available")
-
-
-class TestErrorHandlingCoverage:
-    """Test error handling paths for better coverage."""
-
-    def test_error_handler_import(self):
-        """Test error handler imports."""
-        try:
-            from utils.error_handler import handle_error
-
-            assert callable(handle_error)
-        except ImportError:
-            pytest.skip("Error handler not available")
-
-    def test_error_recovery_paths(self):
-        """Test error recovery paths."""
-        try:
-            from utils.error_recovery import attempt_recovery
-
-            # Should handle None without crashing
-            result = attempt_recovery(None)
-            assert result is not None or True
-        except Exception as e:
-            pytest.skip(f"Error recovery test failed: {e}")
-
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v", "--tb=short"])
+
+def test_analytical_steady_state():
+    from utils.analytical_solutions import compute_steady_state
+
+    out = compute_steady_state({"Pi_e": 1.0, "Pi_i": 1.0, "epsilon_e": 1.0, "epsilon_i": 0.5, "tau_S": 0.3})
+    assert isinstance(out, dict)
+
+
+# ---------------------------------------------------------------- backup, batch, cache, config
+def test_backup_manager_lists_and_deletes_in_an_isolated_directory(tmp_path):
+    from utils.backup_manager import BackupManager
+
+    bm = BackupManager(backup_dir=tmp_path / "backups")
+    assert bm.list_backups() == []
+    assert bm.delete_backup("does-not-exist") is True  # idempotent: nothing to remove is success
+    assert bm.list_backups() == []
+    assert len(bm._generate_backup_id()) > 0
+    f = tmp_path / "x.txt"
+    f.write_text("abc")
+    assert len(bm._calculate_checksum(f)) == 64
+
+
+def test_batch_processor_marks_an_unknown_job_type_failed():
+    from utils.batch_processor import BatchJob, BatchProcessor, secure_json_dump
+
+    bp = BatchProcessor(max_workers=1, use_processes=False)
+    job = bp.run_job(BatchJob(job_id="j1", job_type="unknown_type", parameters={}))
+    assert job.status == "failed" and "unknown_type" in (job.error or "")
+    with pytest.raises(ValueError, match="outside allowed directory"):
+        secure_json_dump({"a": 1}, __import__("pathlib").Path("/tmp/apgi-outside-project.json"))
+
+
+def test_cache_manager_round_trip(tmp_path):
+    from utils.cache_manager import CacheManager
+
+    cm = CacheManager(cache_dir=tmp_path / "cache", max_size_mb=1)
+    key = cm._generate_key({"x": 1})
+    assert isinstance(key, str) and cm._generate_key({"x": 1}) == key
+    cm.set_cache_slo("sim", 0.5)
+    assert isinstance(cm.check_slo_alerts(), dict)
+
+
+def test_config_manager_returns_typed_sections():
+    from utils.config_manager import config_manager
+
+    sim = config_manager.get_config("simulation")
+    assert sim is not None
+
+
+# ---------------------------------------------------------------- Bayesian model comparison (no sampling)
+def test_synthetic_dataset_and_protocol2_simulation():
+    from utils.bayesian_model_comparison import Protocol2TMSCausalIntervention, SyntheticConsciousnessDataGenerator
+
+    gen = SyntheticConsciousnessDataGenerator(seed=3)
+    data = gen.generate_melloni_style_data(n_subjects=2, trials_per_subject=20)
+    d = data.to_dict()
+    assert isinstance(d, dict) and len(d) > 0
+    p2 = Protocol2TMSCausalIntervention(n_participants=4, seed=5)
+    assert isinstance(p2.check_tms_safety_criteria(0), dict)
+    assert isinstance(p2.simulate_hep_measurement(0, "sham"), dict)
+    res = p2.test_prediction_P2a([0.5, 0.55, 0.52, 0.6], [0.6, 0.65, 0.62, 0.7])
+    assert isinstance(res, dict)
+
+
+def test_falsification_checker_f2_5_requires_both_models():
+    from utils.bayesian_model_comparison import FalsificationChecker
+
+    fc = FalsificationChecker()
+    assert fc.check_F2_5(pd.DataFrame({"model": ["APGI"]})) == (False, 0.0)
+    df = pd.DataFrame({"model": ["APGI", "GlobalWorkspace"], "BF_vs_apgi": [1.0, 0.1]})
+    falsified, bf = fc.check_F2_5(df)
+    assert isinstance(falsified, (bool, np.bool_))
+
+
+# ---------------------------------------------------------------- BIDS discovery
+def test_bids_discovery_on_a_minimal_dataset(tmp_path):
+    from utils.bids_data_loaders import check_dataset_availability, discover_bids_dataset
+
+    (tmp_path / "dataset_description.json").write_text(json.dumps({"Name": "t", "BIDSVersion": "1.8.0"}))
+    (tmp_path / "sub-01" / "eeg").mkdir(parents=True)
+    info = discover_bids_dataset(tmp_path)
+    assert isinstance(info, dict)
+    assert isinstance(check_dataset_availability("unknown-dataset", data_root=tmp_path), dict)
+
+
+def test_protocol2_experiment_canales_data_checks_and_comparison_plot(tmp_path):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from utils.bayesian_model_comparison import (
+        FalsificationChecker,
+        Protocol2TMSCausalIntervention,
+        SyntheticConsciousnessDataGenerator,
+        plot_model_comparison_results,
+    )
+
+    exp = Protocol2TMSCausalIntervention(n_participants=8, seed=11).run_full_protocol2_experiment()
+    for key in ("participants", "safety_screening", "sham_thresholds", "dlpfc_thresholds"):
+        assert key in exp
+    data = SyntheticConsciousnessDataGenerator(seed=2).generate_canales_johnson_style_data()
+    assert data.to_dict()
+    df = pd.DataFrame(
+        {
+            "model": ["APGI", "StandardSDT", "GlobalWorkspace", "Continuous"],
+            "loo": [-100.0, -115.0, -112.0, -120.0],
+            "waic": [-100.0, -115.0, -112.0, -120.0],
+            "elpd_loo": [-100.0, -115.0, -112.0, -120.0],
+            "p_loo": [4.0, 3.0, 4.0, 2.0],
+            "bic": [200.0, 230.0, 224.0, 240.0],
+            "BF_vs_apgi": [1.0, 0.1, 0.2, 0.05],
+            "weight": [0.7, 0.1, 0.15, 0.05],
+            "loo_se": [5.0, 5.5, 5.2, 6.0],
+            "waic_se": [5.0, 5.5, 5.2, 6.0],
+            "delta_loo": [0.0, 15.0, 12.0, 20.0],
+        }
+    )
+    verdict, details = FalsificationChecker().check_F2_1(df)
+    assert isinstance(verdict, (bool, np.bool_)) and "primary_loo" in details
+    assert details["primary_loo"]["StandardSDT"] == pytest.approx(15.0)
+    out = tmp_path / "cmp.png"
+    plot_model_comparison_results(df, save_path=str(out))
+    assert out.exists() and out.stat().st_size > 10_000
+    assert plot_model_comparison_results(pd.DataFrame()) is None

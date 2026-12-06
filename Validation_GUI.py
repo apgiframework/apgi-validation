@@ -522,10 +522,38 @@ class APGIValidationGUI:
         logging.info("Protocol cache cleared")
 
     def _process_gui_updates(self) -> None:
-        """Process GUI updates from queue to ensure thread safety"""
+        """Drain the update queue on the Tk thread, then reschedule."""
+        self._drain_gui_updates()
+        # Schedule next update check
+        self.root.after(500, self._process_gui_updates)  # Check every 500ms
+
+    def _enqueue_update(self, update_type: str, data: Any) -> None:
+        """Queue a widget update from any thread.
+
+        Progress updates may be dropped when the queue is full (the next one supersedes them).
+        Status, results and summary updates are never dropped: the previous version discarded
+        them on queue.Full, so a busy run could lose its FINAL RESULT. On the Tk thread the
+        queue is drained first; a worker thread waits for the Tk thread to make room.
+        """
         try:
-            # Process up to 10 updates per cycle to prevent blocking
-            for _ in range(10):
+            self._update_queue.put_nowait((update_type, data))
+            return
+        except queue.Full:
+            if update_type == "progress":
+                return
+        if threading.current_thread() is threading.main_thread():
+            self._drain_gui_updates()
+            self._update_queue.put_nowait((update_type, data))
+        else:
+            try:
+                self._update_queue.put((update_type, data), timeout=10)
+            except queue.Full:
+                logging.error(f"GUI update queue stayed full; dropped {update_type} update")
+
+    def _drain_gui_updates(self, limit: int = 200) -> None:
+        """Apply up to ``limit`` queued widget updates (Tk thread only)."""
+        try:
+            for _ in range(limit):
                 try:
                     update_type, data = self._update_queue.get_nowait()
 
@@ -550,9 +578,6 @@ class APGIValidationGUI:
                     break
         except Exception as e:
             logging.error(f"Error processing GUI updates: {e}")
-
-        # Schedule next update check
-        self.root.after(500, self._process_gui_updates)  # Check every 500ms
 
     def _ensure_ui_consistency(self) -> None:
         """Ensure UI state is consistent with running status."""
@@ -857,27 +882,9 @@ class APGIValidationGUI:
             command=self.show_import_status,
         ).grid(row=1, column=0, sticky="w")
 
-        # ── Parameter Exploration tab ──
-        exploration_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(exploration_frame, text="Parameters")
-        self.create_parameter_exploration_widgets(exploration_frame)
-
-        # ── Settings tab ──
-        settings_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(settings_frame, text="Settings")
-        self.create_settings_widgets(settings_frame)
-
-        # ── Data Export tab ──
-        export_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(export_frame, text="Data Export")
-        self.create_export_widgets(export_frame)
-
-        # ── Alerts tab ──
-        alerts_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(alerts_frame, text="Alerts")
-        self.create_alerts_widgets(alerts_frame)
-
-        # Parameter configurations for bound enforcement
+        # Parameter configurations for bound enforcement (defined before the
+        # Parameters tab is built: building it first left the tab without sliders
+        # and made reset_parameters raise KeyError on a real display)
         self.param_configs = {
             "tau_S": {
                 "label": "Surprise Time Constant (τ_S)",
@@ -908,6 +915,26 @@ class APGIValidationGUI:
                 "step": 0.5,
             },
         }
+
+        # ── Parameter Exploration tab ──
+        exploration_frame = ttk.Frame(self.notebook, padding="10")
+        self.notebook.add(exploration_frame, text="Parameters")
+        self.create_parameter_exploration_widgets(exploration_frame)
+
+        # ── Settings tab ──
+        settings_frame = ttk.Frame(self.notebook, padding="10")
+        self.notebook.add(settings_frame, text="Settings")
+        self.create_settings_widgets(settings_frame)
+
+        # ── Data Export tab ──
+        export_frame = ttk.Frame(self.notebook, padding="10")
+        self.notebook.add(export_frame, text="Data Export")
+        self.create_export_widgets(export_frame)
+
+        # ── Alerts tab ──
+        alerts_frame = ttk.Frame(self.notebook, padding="10")
+        self.notebook.add(alerts_frame, text="Alerts")
+        self.create_alerts_widgets(alerts_frame)
 
         # ── Row 2: Console toggle header ──────────────────────────────────
         self._console_visible = True
@@ -2756,18 +2783,9 @@ Interpretation:
                 # Ensure UI state is consistent - schedule on main thread
                 self.root.after(0, self._ensure_ui_consistency)
 
-                # Clear any pending GUI updates with non-blocking approach
-                try:
-                    cleared_count = 0
-                    while cleared_count < 50:  # Limit iterations to prevent infinite loop
-                        try:
-                            self._update_queue.get_nowait()
-                            self._update_queue.task_done()
-                            cleared_count += 1
-                        except queue.Empty:
-                            break
-                except Exception as e:
-                    logging.error(f"Error clearing GUI update queue: {e}")
+                # Pending GUI updates are left for the Tk thread to apply. This block used to
+                # discard up to 50 of them, which threw away the FINAL RESULT, the overall
+                # decision and the completion status this worker had just queued.
 
                 # Clear validation thread reference without blocking
                 if self.validation_thread:
@@ -3157,27 +3175,15 @@ Interpretation:
 
     def update_status(self, message: str) -> None:
         """Update status label thread-safely"""
-        try:
-            self._update_queue.put(("status", message), block=False)
-        except queue.Full:
-            # If queue is full, skip this update to prevent blocking
-            pass
+        self._enqueue_update("status", message)
 
     def update_progress(self, value: float) -> None:
         """Update progress bar thread-safely"""
-        try:
-            self._update_queue.put(("progress", value), block=False)
-        except queue.Full:
-            # If queue is full, skip this update to prevent blocking
-            pass
+        self._enqueue_update("progress", value)
 
     def update_results(self, message: str) -> None:
         """Update results text widget thread-safely"""
-        try:
-            self._update_queue.put(("results", message), block=False)
-        except queue.Full:
-            # If queue is full, skip this update to prevent blocking
-            pass
+        self._enqueue_update("results", message)
 
     def _get_error_troubleshooting(self, error: Exception, protocol_num: int) -> str:
         """Get troubleshooting hints based on error type and protocol"""
@@ -3228,16 +3234,17 @@ Interpretation:
     def update_summary(self, report: Dict[str, Any]) -> None:
         """Update summary label thread-safely"""
         summary_text = "Summary:\n"
-        for tier, results in report["falsification_status"].items():
-            failures = sum(1 for r in results if not r["passed"])
+        tiers = report.get("falsification_status") or {}
+        for tier, results in tiers.items():
+            failures = sum(1 for r in results if not r.get("passed", False))
             total = len(results)
             summary_text += f"{tier.capitalize()} tier: {failures}/{total} failed\n"
+        if not tiers:
+            # A report without tier results (no protocol completed) used to raise KeyError here.
+            passed, total = report.get("passed", 0), report.get("total", 0)
+            summary_text += f"{passed}/{total} protocols passed (no tier results)\n"
 
-        try:
-            self._update_queue.put(("summary", summary_text), block=False)
-        except queue.Full:
-            # If queue is full, skip this update to prevent blocking
-            pass
+        self._enqueue_update("summary", summary_text)
 
     def _validate_spinbox_float(self, value, min_val, max_val):
         """Validate float spinbox input."""

@@ -365,13 +365,12 @@ class TestAPGIValidationGUI:
 
         # Mock update queue
         gui._update_queue = Mock()
-        gui._update_queue.put = Mock()
 
         # Test progress update
         gui.update_progress(50.0)
 
-        # Verify queue operation
-        gui._update_queue.put.assert_called_with(("progress", 50.0), block=False)
+        # Verify queue operation (non-blocking; progress may be dropped when the queue is full)
+        gui._update_queue.put_nowait.assert_called_with(("progress", 50.0))
 
     @patch("Validation.APGIMasterValidator")
     @patch("Validation.safe_import_module")

@@ -68,6 +68,7 @@ def convenience_func():
         assert hasattr(module, "convenience_func")
         assert module.convenience_func() == "convenience"
 
+    @pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0, reason="root bypasses file permissions")
     def test_file_permission_denied(self, temp_dir):
         """Test handling of permission denied errors."""
         # Create a file with no read permissions

@@ -60,10 +60,29 @@ jobs:
       - name: Validate protocol specification
         run: python scripts/validate_protocols.py
 
-      # The full suite, with the coverage gate from pytest.ini enforced.
-      # No `|| true`: a failing test fails the build.
-      - name: Run test suite
-        run: pytest -q --timeout=300 -m "not slow"
+      # Tk and a virtual display, so the GUI operation tests below drive real windows.
+      - name: Install Tk and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk xvfb
+
+      # The full suite with tkinter mocked (tests/conftest.py). Coverage is collected
+      # here but the gate is enforced after the real-display run below, on the
+      # combined data: the GUI modules are in the coverage scope (pytest.ini) and
+      # only execute for real on a display. No `|| true`: a failing test fails the build.
+      - name: Run test suite (headless)
+        run: pytest -q --timeout=300 -m "not slow" --cov-fail-under=0
+
+      # Real Tk under xvfb: every GUI window is built and its handlers driven
+      # (tests/test_gui_real_tk_operation.py). --cov-append adds this run to the
+      # headless data and the pytest.ini gate (55%) is enforced on the total.
+      - name: Run GUI operation tests on a real display; enforce the combined coverage gate
+        env:
+          APGI_REAL_TKINTER: "1"
+        run: >-
+          xvfb-run -a pytest -q --timeout=300 -p no:randomly --cov-append
+          tests/test_gui_real_tk_operation.py tests/test_gui_smoke_cross_platform.py
+          tests/test_gui_coverage_improvement.py
 
       - name: Upload coverage
         if: always()
