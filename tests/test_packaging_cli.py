@@ -53,14 +53,17 @@ def test_cli_command_still_enforces_the_secret_policy(tmp_path):
 @pytest.fixture(scope="module")
 def wheel(tmp_path_factory):
     out = tmp_path_factory.mktemp("wheel")
+    # Isolated build: a clean setuptools, unaffected by build plugins installed in this
+    # interpreter (for example py2app, which cannot import on Windows).
     r = subprocess.run(
-        [sys.executable, "-m", "pip", "wheel", str(ROOT), "--no-deps", "--no-build-isolation", "-w", str(out), "-q"],
+        [sys.executable, "-m", "pip", "wheel", str(ROOT), "--no-deps", "-w", str(out), "-q"],
         capture_output=True,
         text=True,
         timeout=900,
     )
-    if r.returncode != 0 and "No module named pip" in r.stderr:
-        pytest.skip("pip unavailable")
+    offline = ("No module named pip", "No matching distribution", "Could not find a version")
+    if r.returncode != 0 and any(m in r.stderr for m in offline):
+        pytest.skip("pip or the build backend is unavailable (offline)")
     assert r.returncode == 0, r.stderr[-3000:]
     for d in (ROOT / "build", *ROOT.glob("*.egg-info")):
         subprocess.run([sys.executable, "-c", f"import shutil; shutil.rmtree({str(d)!r}, ignore_errors=True)"])

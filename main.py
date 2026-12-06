@@ -9,6 +9,15 @@ Bridge to Level 1
 import sys
 from pathlib import Path
 
+# The CLI prints emoji and Greek symbols. On a Windows console or pipe using a legacy code
+# page (cp1252) that raised UnicodeEncodeError before any command ran; replace what the
+# stream cannot encode instead.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors="replace")  # type: ignore[union-attr]
+    except (AttributeError, ValueError):
+        pass
+
 _bootstrap_path = Path(__file__).parent / "utils" / "_numpy_bootstrap.py"
 if _bootstrap_path.exists():
     import importlib.util
