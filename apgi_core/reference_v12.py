@@ -403,8 +403,8 @@ def clamp_report(logs) -> dict:
         return {"steps": 0, "precision_clamped_fraction": 0.0, "ne_clamped_fraction": 0.0}
     return {
         "steps": n,
-        "precision_clamped_fraction": sum(bool(l["clamp_pi"]) for l in logs) / n,
-        "ne_clamped_fraction": sum(bool(l["clamp_ne"]) for l in logs) / n,
+        "precision_clamped_fraction": sum(bool(entry["clamp_pi"]) for entry in logs) / n,
+        "ne_clamped_fraction": sum(bool(entry["clamp_ne"]) for entry in logs) / n,
     }
 
 

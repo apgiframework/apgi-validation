@@ -127,9 +127,9 @@ class ConsentGate:
 class Store(Protocol):
     name: str
 
-    def delete(self, record_id: str) -> None: ...
+    def delete(self, record_id: str) -> None: ...  # noqa: E704
 
-    def contains(self, record_id: str) -> bool: ...
+    def contains(self, record_id: str) -> bool: ...  # noqa: E704
 
 
 class InMemoryStore:

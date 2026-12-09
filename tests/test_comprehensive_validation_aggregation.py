@@ -9,8 +9,6 @@ individual checks found — a validation framework that could not fail.
 
 from unittest.mock import patch
 
-import pytest
-
 from utils import validation_runner
 from utils.validation_runner import run_comprehensive_validation, validate_parameter_consistency
 

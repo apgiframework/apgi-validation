@@ -5,7 +5,6 @@ Comprehensive tests for main.py to improve coverage.
 This file targets specific uncovered lines in main.py to improve overall test coverage.
 """
 
-import json
 import os
 import sys
 import tempfile

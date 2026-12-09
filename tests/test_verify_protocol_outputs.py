@@ -2,8 +2,6 @@
 
 import json
 
-import pytest
-
 from utils.verify_protocol_outputs import (
     OutputVerifier,
     VerificationResult,

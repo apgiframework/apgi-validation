@@ -32,6 +32,30 @@ class TestDeleteTemporaryItems:
         assert stats is not None
         assert pycache.exists()  # Should still exist
 
+    def test_cache_only_preserves_outputs_and_logs(self, tmp_path):
+        pycache = tmp_path / "__pycache__"
+        pycache.mkdir()
+        (pycache / "module.pyc").touch()
+        htmlcov = tmp_path / "htmlcov"
+        htmlcov.mkdir()
+        (htmlcov / "index.html").write_text("generated coverage report")
+        results = tmp_path / "results"
+        results.mkdir()
+        database = results / "output.db"
+        database.touch()
+        logs = tmp_path / "logs"
+        logs.mkdir()
+        log_file = logs / "app.log"
+        log_file.write_text("keep this log")
+
+        stats = delete_temporary_items(str(tmp_path), verbose=False, cache_only=True)
+
+        assert stats["dirs_removed"] == 2
+        assert not pycache.exists()
+        assert not htmlcov.exists()
+        assert database.exists()
+        assert log_file.read_text() == "keep this log"
+
 
 class TestMatchesAny:
     """Test pattern matching for file deletion."""
@@ -94,3 +118,11 @@ class TestMainFunction:
         assert exit_code == 0
         # Files should still exist
         assert pycache.exists()
+
+    def test_main_reports_cleanup_errors(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(
+            "delete_pycache.delete_temporary_items",
+            lambda *args, **kwargs: {"dirs_removed": 0, "files_removed": 0, "errors": 1},
+        )
+
+        assert main([str(tmp_path), "--cache-only", "--yes", "--quiet"]) == 1

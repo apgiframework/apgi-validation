@@ -18,8 +18,6 @@ Date: 2026-12-04
 import hashlib
 import json
 from pathlib import Path
-from typing import Dict, List, Tuple
-
 import numpy as np
 import pytest
 
@@ -388,7 +386,7 @@ class TestTC18GoldenVectors:
         ]
 
         for inp in inputs:
-            output = core.step(inp)
+            core.step(inp)
 
         # Verify final state is deterministic
         log = core.trajectory[-1]
@@ -401,7 +399,7 @@ class TestTC18GoldenVectors:
         # Run same sequence with fresh core (same seed)
         core2 = SSoTCore(core.config)
         for inp in inputs:
-            output2 = core2.step(inp)
+            core2.step(inp)
 
         log2 = core2.trajectory[-1]
 

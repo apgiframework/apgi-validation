@@ -15,10 +15,7 @@ Author: APGI Framework
 Specification: APGI Single Source of Truth v1.2
 """
 
-import hashlib
-import json
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 import numpy as np
 import pytest
@@ -180,7 +177,7 @@ class TestTC18GoldenVectors:
         ]
 
         for inp in inputs:
-            output = core.step(inp)
+            core.step(inp)
 
         # Verify final state is deterministic
         log = core.trajectory[-1]

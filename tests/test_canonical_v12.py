@@ -2,7 +2,6 @@
 
 import math
 
-import numpy as np
 import pytest
 
 from apgi_core.v12 import CanonicalModel, run_demo

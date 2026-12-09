@@ -1,6 +1,12 @@
 # APGI Validation Framework Makefile
 # ==================================
 
+ifeq ($(OS),Windows_NT)
+PYTHON ?= python
+else
+PYTHON ?= python3
+endif
+
 .PHONY: help clean run start run-script list-scripts gui-osf gui-validation gui-falsification \
         gui-protocols gui-tests gui-utils gui-theory test test-fast test-slow test-full gui-smoke lint format threshold-lint \
         lock lock-check install dev-install venv docs manifest manifest-check protocols-check
@@ -38,11 +44,11 @@ help:
 	@echo "  docs           - Generate documentation"
 
 venv:
-	python3 -m venv .venv
+	$(PYTHON) -m venv .venv
 
 clean:
-	@echo "Cleaning temporary files and cache directories..."
-	python3 delete_pycache.py --yes
+	@echo "Cleaning Python cache files and directories..."
+	$(PYTHON) delete_pycache.py --cache-only --yes
 
 # Run one of the supported application entry points. Keep this explicit so
 # `make run` never launches every protocol or maintenance script by accident.
@@ -60,7 +66,7 @@ run:
 		*) echo "Unknown APP='$(APP)'. Choose: cli, osf, validation, falsification, protocols, tests, utils, theory"; exit 2 ;; \
 	esac; \
 	echo "Starting $$SCRIPT..."; \
-	exec python3 "$$SCRIPT"
+	exec $(PYTHON) "$$SCRIPT"
 
 start: run
 
@@ -92,7 +98,7 @@ run-script:
 	@test -n "$(SCRIPT)" || { echo "Usage: make run-script SCRIPT=path/to/script.py [ARGS='...']"; exit 2; }
 	@test -f "$(SCRIPT)" || { echo "Script not found: $(SCRIPT)"; exit 2; }
 	@case "$(SCRIPT)" in *.py) ;; *) echo "SCRIPT must be a .py file: $(SCRIPT)"; exit 2 ;; esac
-	python3 "$(SCRIPT)" $(ARGS)
+	$(PYTHON) "$(SCRIPT)" $(ARGS)
 
 list-scripts:
 	find . -type f -name '*.py' -not -path './.venv/*' -not -path './.git/*' | sort
@@ -100,48 +106,52 @@ list-scripts:
 # Headless suite, then the GUI operation tests on a real display (xvfb-run on Linux);
 # the 55% coverage gate (pytest.ini) is enforced on the combined data, as in CI.
 test:
-	python3 -m pytest -m "not slow" --cov-fail-under=0
-	APGI_REAL_TKINTER=1 $(XVFB) python3 -m pytest -p no:randomly --cov-append \
+	$(PYTHON) -m pytest -m "not slow" --cov-fail-under=0
+	APGI_REAL_TKINTER=1 $(XVFB) $(PYTHON) -m pytest -p no:randomly --cov-append \
 		tests/test_gui_real_tk_operation.py tests/test_gui_smoke_cross_platform.py tests/test_gui_coverage_improvement.py
 
+ifeq ($(OS),Windows_NT)
+XVFB :=
+else
 XVFB := $(shell command -v xvfb-run >/dev/null 2>&1 && echo "xvfb-run -a")
+endif
 
 test-fast:
 	@echo "Running fast test suite (< 5 minutes)..."
-	python3 -m pytest -c pytest-fast.ini --ignore=tests/comprehensive
+	$(PYTHON) -m pytest -c pytest-fast.ini --ignore=tests/comprehensive
 
 test-slow:
 	@echo "Running long-running protocol tests..."
-	python3 -m pytest -m "slow" --no-cov --timeout=1800
+	$(PYTHON) -m pytest -m "slow" --no-cov --timeout=1800
 
 test-full:
 	@echo "Running full test suite (slow tests included)..."
-	python3 -m pytest tests/ --ignore=tests/comprehensive
+	$(PYTHON) -m pytest tests/ --ignore=tests/comprehensive
 
 gui-smoke:
 	@echo "Instantiating every GUI against a real display..."
-	APGI_REAL_TKINTER=1 $(XVFB) python3 -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v --no-cov
+	APGI_REAL_TKINTER=1 $(XVFB) $(PYTHON) -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v --no-cov
 
 # Checks are gates, not suggestions: each one fails the target on error.
 # These previously ended in `|| true` or `--exit-zero`, so `make lint` could
 # not fail no matter what the tools reported.
 lint:
 	@echo "Checking formatting (black)..."
-	python3 -m black --check .
+	$(PYTHON) -m black --check .
 	@echo "Checking import order (isort)..."
-	python3 -m isort --check-only .
+	$(PYTHON) -m isort --check-only .
 	@echo "Linting (ruff)..."
-	python3 -m ruff check .
+	$(PYTHON) -m ruff check .
 	@echo "Type checking (mypy)..."
-	python3 -m mypy utils/ apgi_core/
+	$(PYTHON) -m mypy utils/ apgi_core/
 	$(MAKE) threshold-lint
 
 format:
-	python3 -m black .
-	python3 -m isort .
+	$(PYTHON) -m black .
+	$(PYTHON) -m isort .
 
 threshold-lint:
-	python3 utils/threshold_lint.py
+	$(PYTHON) utils/threshold_lint.py
 
 # --no-header keeps the output independent of the destination filename, so the
 # check below compares resolved versions rather than the command that produced
@@ -158,19 +168,19 @@ lock:
 # says nothing about this repository.
 lock-check:
 	@echo "Verifying requirements.lock is consistent with requirements.txt..."
-	python3 -m utils.check_lockfile
+	$(PYTHON) -m utils.check_lockfile
 
 manifest:
 	@echo "Refreshing protocol manifest hashes..."
-	python3 -m utils.protocol_manifest --refresh
+	$(PYTHON) -m utils.protocol_manifest --refresh
 
 manifest-check:
 	@echo "Checking protocol manifest for drift..."
-	python3 -m utils.protocol_manifest --check
+	$(PYTHON) -m utils.protocol_manifest --check
 
 protocols-check:
 	@echo "Validating protocol specification release 1.2.0..."
-	python3 scripts/validate_protocols.py
+	$(PYTHON) scripts/validate_protocols.py
 
 install: venv
 	.venv/bin/pip install .

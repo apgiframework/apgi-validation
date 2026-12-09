@@ -171,7 +171,7 @@ def _trajectory(seed):
     system = EnhancedSurpriseIgnitionSystem(seed=seed)
     out = []
     for i in range(50):
-        state = system.step({"observed_e": np.sin(i / 5), "observed_i": 0.1}, dt=0.01)
+        system.step({"observed_e": np.sin(i / 5), "observed_i": 0.1}, dt=0.01)
         out.append((system.S, system.theta, system.M))
     return np.array(out)
 

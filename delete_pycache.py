@@ -54,6 +54,19 @@ DEFAULT_DIR_NAMES = {
 
 DEFAULT_DIR_PATTERNS = ["*.egg-info", "pip-wheel-metadata"]
 
+CACHE_DIR_NAMES = {
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".hypothesis",
+    "htmlcov",
+    ".cache",
+    ".ipynb_checkpoints",
+}
+
+CACHE_FILE_PATTERNS = ("*.pyc", "*.pyo", ".coverage", ".coverage.*", "coverage.xml")
+
 DEFAULT_FILE_PATTERNS = [
     "*.pyc",
     "*.pyo",
@@ -462,6 +475,7 @@ def preview_deletions(
     venv_names: Iterable[str] = (".venv", "venv", ".env", "env"),
     follow_links: bool = False,
     max_depth: Optional[int] = None,
+    cache_only: bool = False,
 ) -> dict:
     """Preview what would be deleted without actually deleting anything.
 
@@ -476,9 +490,18 @@ def preview_deletions(
         "errors": 0,
     }
 
-    default_dir_names = set(DEFAULT_DIR_NAMES) | set(DEFAULT_EXTRA_DIR_NAMES)
-    default_dir_patterns = list(DEFAULT_DIR_PATTERNS)
-    default_file_patterns = list(DEFAULT_FILE_PATTERNS) + list(DEFAULT_EXTRA_FILE_PATTERNS)
+    if cache_only:
+        default_dir_names = set(CACHE_DIR_NAMES)
+        default_dir_patterns = []
+        default_file_patterns = list(CACHE_FILE_PATTERNS)
+        include_dir_patterns = ()
+        include_file_patterns = ()
+        remove_node_modules = False
+        remove_venvs = False
+    else:
+        default_dir_names = set(DEFAULT_DIR_NAMES) | set(DEFAULT_EXTRA_DIR_NAMES)
+        default_dir_patterns = list(DEFAULT_DIR_PATTERNS)
+        default_file_patterns = list(DEFAULT_FILE_PATTERNS) + list(DEFAULT_EXTRA_FILE_PATTERNS)
 
     for dirpath, dirnames, filenames in os.walk(root_dir, topdown=True, followlinks=follow_links):
         if _should_skip_directory(dirpath, root_dir, max_depth):
@@ -608,6 +631,7 @@ def delete_temporary_items(
     venv_names: Iterable[str] = (".venv", "venv", ".env", "env"),
     follow_links: bool = False,
     max_depth: Optional[int] = None,
+    cache_only: bool = False,
 ) -> dict:
     """Delete common temporary directories and files under root_dir.
 
@@ -620,9 +644,18 @@ def delete_temporary_items(
     Returns statistics about what was removed.
     """
     stats: dict[str, Any] = {"dirs_removed": 0, "files_removed": 0, "errors": 0}
-    default_dir_names = set(DEFAULT_DIR_NAMES) | set(DEFAULT_EXTRA_DIR_NAMES)
-    default_dir_patterns = list(DEFAULT_DIR_PATTERNS)
-    default_file_patterns = list(DEFAULT_FILE_PATTERNS) + list(DEFAULT_EXTRA_FILE_PATTERNS)
+    if cache_only:
+        default_dir_names = set(CACHE_DIR_NAMES)
+        default_dir_patterns = []
+        default_file_patterns = list(CACHE_FILE_PATTERNS)
+        include_dir_patterns = ()
+        include_file_patterns = ()
+        remove_node_modules = False
+        remove_venvs = False
+    else:
+        default_dir_names = set(DEFAULT_DIR_NAMES) | set(DEFAULT_EXTRA_DIR_NAMES)
+        default_dir_patterns = list(DEFAULT_DIR_PATTERNS)
+        default_file_patterns = list(DEFAULT_FILE_PATTERNS) + list(DEFAULT_EXTRA_FILE_PATTERNS)
     protected_dir_names = DEFAULT_PROTECTED_DIR_NAMES
 
     for dirpath, dirnames, filenames in os.walk(root_dir, topdown=True, followlinks=follow_links):
@@ -756,6 +789,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     )
     p.add_argument("--yes", action="store_true", help="Don't prompt for confirmation")
     p.add_argument(
+        "--cache-only",
+        action="store_true",
+        help="Remove only Python/tool cache directories and coverage cache files",
+    )
+    p.add_argument(
         "--delete-logs",
         action="store_true",
         help="Remove the entire logs directory instead of truncating files",
@@ -867,6 +905,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             venv_names=(args.venv_names if args.venv_names is not None else (".venv", "venv", ".env", "env")),
             follow_links=args.follow_links,
             max_depth=args.max_depth,
+            cache_only=args.cache_only,
         )
         format_preview(preview_stats, verbose=True)
         return 0
@@ -1179,13 +1218,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         venv_names=venv_names,
         follow_links=args.follow_links,
         max_depth=args.max_depth,
+        cache_only=args.cache_only,
     )
-    clear_log_files(
-        root_directory,
-        delete_logs_dir=args.delete_logs,
-        dry_run=dry_run,
-        verbose=verbose,
-    )
+    if not args.cache_only:
+        clear_log_files(
+            root_directory,
+            delete_logs_dir=args.delete_logs,
+            dry_run=dry_run,
+            verbose=verbose,
+        )
 
     if args.prune_empty_dirs:
         prune_empty_dirs(root_directory, dry_run=dry_run, verbose=verbose)
@@ -1196,7 +1237,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Files removed: {stats['files_removed']}")
         if stats["errors"] > 0:
             print(f"Errors encountered: {stats['errors']}")
-    return 0
+    return 1 if stats["errors"] else 0
 
 
 if __name__ == "__main__":

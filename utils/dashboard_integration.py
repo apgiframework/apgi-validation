@@ -152,7 +152,8 @@ class DashboardManager:
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
                 # System metrics table
-                cursor.execute("""
+                cursor.execute(
+                    """
                     CREATE TABLE IF NOT EXISTS system_metrics (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -163,9 +164,11 @@ class DashboardManager:
                         network_connections INTEGER,
                         load_average REAL
                     )
-                """)
+                """
+                )
                 # Metadata table for validation results
-                cursor.execute("""
+                cursor.execute(
+                    """
                     CREATE TABLE IF NOT EXISTS metadata (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -175,7 +178,8 @@ class DashboardManager:
                         status TEXT,
                         details TEXT
                     )
-                """)
+                """
+                )
                 conn.commit()
         except Exception as e:
             if apgi_logger:
@@ -764,13 +768,15 @@ class DashboardManager:
                         cursor = conn.cursor()
 
                         # Store in a generic historical_data table
-                        cursor.execute("""
+                        cursor.execute(
+                            """
                             CREATE TABLE IF NOT EXISTS historical_data (
                                 timestamp TEXT PRIMARY KEY,
                                 data_json TEXT,
                                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
                             )
-                            """)
+                            """
+                        )
 
                         cursor.execute(
                             "INSERT OR REPLACE INTO historical_data (timestamp, data_json) VALUES (?, ?)",
@@ -811,7 +817,8 @@ class DashboardManager:
                         cursor = conn.cursor()
 
                         # Create performance_metrics table if it doesn't exist
-                        cursor.execute("""
+                        cursor.execute(
+                            """
                             CREATE TABLE IF NOT EXISTS performance_metrics (
                                 timestamp TEXT PRIMARY KEY,
                                 cpu_usage REAL,
@@ -820,7 +827,8 @@ class DashboardManager:
                                 metrics_json TEXT,
                                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
                             )
-                            """)
+                            """
+                        )
 
                         cursor.execute(
                             "INSERT OR REPLACE INTO performance_metrics (timestamp, cpu_usage, memory_usage, response_time, metrics_json) VALUES (?, ?, ?, ?, ?)",
