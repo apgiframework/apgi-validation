@@ -38,7 +38,7 @@ jobs:
               kill -9 $pid
             fi
             wait $pid; rc=$?; echo "##### EXIT $rc for $name"
-            grep -v '"level"' "out_$name.txt" | grep -v '^\[trace\]' | tail -25
+            grep -E '^(== |failures|SURVIVED|\[windows|   #|\[flood|\[pump|Fatal|Traceback|  File)' "out_$name.txt" | head -150
             grep '^\[trace\]' "out_$name.txt" | tail -3
           }
           run keep2_bounded python -X faulthandler tests/_mac_tk_diag3.py keep2_bounded
