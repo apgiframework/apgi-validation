@@ -26,7 +26,7 @@ jobs:
         continue-on-error: true
         run: |
           for v in plain cancel_after shared_root no_import_status smoke_then_ops; do
-            timeout 150 python -X faulthandler tests/_mac_tk_diag2.py $v 2>&1 | grep -v '"level"' ; echo "EXIT ${PIPESTATUS[0]} for $v"
+            python -X faulthandler tests/_mac_tk_diag2.py $v 2>&1 | grep -v '"level"' ; echo "EXIT ${PIPESTATUS[0]} for $v"
           done
       - name: Crash reports
         if: always()
