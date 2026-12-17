@@ -141,7 +141,11 @@ def _drive(gui, root, ops) -> list[str]:
             failures.append(f"{name}: missing")
             continue
         try:
+            if os.environ.get("APGI_GUI_TRACE"):
+                print(f"[trace] {name} call", file=sys.__stderr__, flush=True)
             fn(*args)
+            if os.environ.get("APGI_GUI_TRACE"):
+                print(f"[trace] {name} pump", file=sys.__stderr__, flush=True)
             _pump(root)
         except Exception as exc:  # noqa: BLE001 - a handler that raises is the defect under test
             failures.append(f"{name}{args!r}: {type(exc).__name__}: {exc}")
