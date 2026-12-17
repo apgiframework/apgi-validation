@@ -156,13 +156,21 @@ class TestFixtureIntegration:
 
         import numpy as np
 
+        # Seeded streams: with the global, unseeded `random` the test failed whenever five
+        # draws in a row fell below 0.3 (~0.24% of runs). Seed 1 fails the first attempt
+        # (0.134) and succeeds on the second, so the retry path is still exercised.
+        draws = random.Random(1)
+        data_rng = np.random.default_rng(1)
+        attempts = []
+
         def complex_operation():
-            # Randomly fail
-            if random.random() < 0.3:
+            attempts.append(1)
+            if draws.random() < 0.3:
                 raise ValueError("Random error")
 
             # Memory intensive
-            arr = np.random.randn(100, 100)
+            arr = data_rng.standard_normal((100, 100))
             return arr.mean()
 
         flaky_operation.retry(complex_operation, max_attempts=5, timeout=10.0)
+        assert len(attempts) == 2
