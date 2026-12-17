@@ -41,7 +41,6 @@ jobs:
             grep -v '"level"' "out_$name.txt" | grep -v '^\[trace\]' | tail -25
             grep '^\[trace\]' "out_$name.txt" | tail -3
           }
-          run keep2 python -X faulthandler tests/_mac_tk_diag3.py keep2
           run keep2_bounded python -X faulthandler tests/_mac_tk_diag3.py keep2_bounded
-          run keep2_nomenu python -X faulthandler tests/_mac_tk_diag3.py keep2_nomenu
-          WAIT=150 run pytest_ci python -X faulthandler -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v -s --no-cov -p no:randomly -x
+          run keep2_bounded_visible python -X faulthandler tests/_mac_tk_diag3.py keep2_bounded_visible
+          run keep2_bounded_noimport python -X faulthandler tests/_mac_tk_diag3.py keep2_bounded_noimport

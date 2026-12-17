@@ -36,6 +36,44 @@ filedialog.askopenfilename = rec.open_file
 filedialog.askdirectory = lambda *a, **k: str(tmp)
 simpledialog.askstring = rec.ask_string
 
+
+def dump_windows(tag):
+    import ctypes
+    import ctypes.util
+
+    objc = ctypes.cdll.LoadLibrary(ctypes.util.find_library("objc"))
+    objc.objc_getClass.restype = ctypes.c_void_p
+    objc.objc_getClass.argtypes = [ctypes.c_char_p]
+    objc.sel_registerName.restype = ctypes.c_void_p
+    objc.sel_registerName.argtypes = [ctypes.c_char_p]
+    objc.object_getClassName.restype = ctypes.c_char_p
+    objc.object_getClassName.argtypes = [ctypes.c_void_p]
+    msg = objc.objc_msgSend
+
+    def send(obj, sel, restype=ctypes.c_void_p, *args, argtypes=()):
+        msg.restype = restype
+        msg.argtypes = [ctypes.c_void_p, ctypes.c_void_p, *argtypes]
+        return msg(obj, objc.sel_registerName(sel.encode()), *args)
+
+    app = send(objc.objc_getClass(b"NSApplication"), "sharedApplication")
+    wins = send(app, "windows")
+    n = send(wins, "count", ctypes.c_ulong)
+    print(f"[windows:{tag}] count={n} needsToDraw={send(app, 'needsToDraw', ctypes.c_bool)}", flush=True)
+    for i in range(n):
+        w = send(wins, "objectAtIndex:", ctypes.c_void_p, i, argtypes=(ctypes.c_ulong,))
+        title = send(send(w, "title"), "UTF8String", ctypes.c_char_p)
+        cv = send(w, "contentView")
+        cname = objc.object_getClassName(cv)
+        needs = None
+        if send(cv, "respondsToSelector:", ctypes.c_bool, objc.sel_registerName(b"tkNeedsDisplay"), argtypes=(ctypes.c_void_p,)):
+            needs = send(cv, "tkNeedsDisplay", ctypes.c_bool)
+        print(
+            f"   #{i} {objc.object_getClassName(w).decode()} title={title!r} visible={send(w, 'isVisible', ctypes.c_bool)}"
+            f" onActiveSpace={send(w, 'isOnActiveSpace', ctypes.c_bool)} view={cname.decode()} tkNeedsDisplay={needs}",
+            flush=True,
+        )
+
+
 if "nomenu" in variant:
     _orig_conf = tk.Misc.configure
 
@@ -58,16 +96,35 @@ if "bounded" in variant:
                 count += 1
                 if count >= 20000:
                     print(f"[flood] 20000 events in {time.monotonic() - t0:.2f}s, still pending", flush=True)
-                    break
+                    dump_windows("flood")
+                    os._exit(3)
             if count > 50:
                 print(f"[pump] {count} events", flush=True)
 
     rt._pump = bounded_pump
 
+if "noimport" in variant:
+    rt.VALIDATION_OPS = [o for o in rt.VALIDATION_OPS if o[0] != "show_import_status"]
+
+_orig_drive_fn = rt._drive
+
+
+def _drive_probe(gui, root, ops):
+    out = []
+    for op in ops:
+        out += _orig_drive_fn(gui, root, [op])
+        if op[0] in ("show_import_status", "_process_gui_updates", "clear_output"):
+            dump_windows(f"after {op[0]}")
+    return out
+
+
+rt._drive = _drive_probe
+
 for i, mod in enumerate(["Validation_GUI", "Protocols_GUI", "Validation_GUI"]):
     print(f"== {variant}: GUI #{i} {mod}", flush=True)
     r = tk.Tk()
-    r.withdraw()
+    if "visible" not in variant:
+        r.withdraw()
     gui = __import__(mod).APGIValidationGUI(r)
     rt._pump(r)
     with mock.patch("threading.Thread.start"):
