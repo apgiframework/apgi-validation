@@ -24,6 +24,7 @@ jobs:
           python -m pip install -r requirements.txt -c requirements.lock
       - name: Variants with sample-on-hang
         continue-on-error: true
+        shell: bash {0}
         run: |
           run() {
             name=$1; shift
@@ -33,10 +34,10 @@ jobs:
             if kill -0 $pid 2>/dev/null; then
               echo "##### HUNG: $name"
               sample $pid 3 -file "sample_$name.txt" >/dev/null 2>&1
-              awk '/Call graph:/{p=1} p' "sample_$name.txt" | head -220 | cut -c1-230
+              grep -E "Tk|Tcl|tk_|Tkapp|PythonCmd|TKApplication|TKMenu|NSMenu|TKBackground|NSEvent|postEvent|UIIntelligence|Timer|_simulateOpening|Idle" "sample_$name.txt" | sed -E 's/\[0x[0-9a-f,.]+\]//; s/^ +//' | cut -c1-200 | head -120
               kill -9 $pid
             fi
-            wait $pid; echo "##### EXIT $? for $name"
+            wait $pid; rc=$?; echo "##### EXIT $rc for $name"
             grep -v '"level"' "out_$name.txt" | grep -v '^\[trace\]' | tail -25
             grep '^\[trace\]' "out_$name.txt" | tail -3
           }
