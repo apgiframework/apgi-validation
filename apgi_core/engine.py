@@ -7,7 +7,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from apgi_core.reference_v12 import M0, drive as _drive_v12
+from apgi_core.reference_v12 import M0
+from apgi_core.reference_v12 import drive as _drive_v12
 from utils.apgi_config import get_apgi_settings
 from utils.apgi_settings import APGISettings
 
