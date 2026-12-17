@@ -17,6 +17,8 @@ import sys
 
 import pytest
 
+from tests.tk_support import retire_tk_root
+
 REAL_TKINTER = os.environ.get("APGI_REAL_TKINTER", "").strip().lower() in {"1", "true", "yes"}
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -72,7 +74,7 @@ def tk_root():
     try:
         yield root
     finally:
-        root.destroy()
+        retire_tk_root(root)  # keeps the interpreter alive; see tests/tk_support.py
 
 
 @pytest.mark.parametrize("target", GUI_TARGETS)

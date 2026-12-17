@@ -12,6 +12,8 @@ import os
 
 import pytest
 
+from tests.tk_support import retire_tk_root
+
 REAL_TKINTER = os.environ.get("APGI_REAL_TKINTER", "").strip().lower() in {"1", "true", "yes"}
 
 
@@ -56,8 +58,10 @@ def tk_root():
     except tk.TclError as exc:  # pragma: no cover
         pytest.skip(f"No usable display for Tk: {exc}")
     root.withdraw()
-    yield root
-    root.destroy()
+    try:
+        yield root
+    finally:
+        retire_tk_root(root)  # keeps the interpreter alive; see tests/tk_support.py
 
 
 def test_theme_styles_buttons_status_and_empty_state(tk_root):

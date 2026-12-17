@@ -28,6 +28,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from tests.tk_support import retire_tk_root  # noqa: E402
+
 pytestmark = pytest.mark.skipif(not REAL_TKINTER, reason="needs APGI_REAL_TKINTER=1 and a display (xvfb-run)")
 
 
@@ -113,10 +115,7 @@ def gui_env(tmp_path, monkeypatch):
     try:
         yield root, rec, tmp_path
     finally:
-        try:
-            root.destroy()
-        except tk.TclError:
-            pass
+        retire_tk_root(root)  # keeps the interpreter alive; see tests/tk_support.py
         for d in watched:
             for p in d.iterdir():
                 if p not in before and p.is_file():
@@ -141,11 +140,7 @@ def _drive(gui, root, ops) -> list[str]:
             failures.append(f"{name}: missing")
             continue
         try:
-            if os.environ.get("APGI_GUI_TRACE"):
-                print(f"[trace] {name} call", file=sys.__stderr__, flush=True)
             fn(*args)
-            if os.environ.get("APGI_GUI_TRACE"):
-                print(f"[trace] {name} pump", file=sys.__stderr__, flush=True)
             _pump(root)
         except Exception as exc:  # noqa: BLE001 - a handler that raises is the defect under test
             failures.append(f"{name}{args!r}: {type(exc).__name__}: {exc}")
