@@ -28,6 +28,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from tests.tk_support import new_test_root, retire_tk_root  # noqa: E402
+
 pytestmark = pytest.mark.skipif(not REAL_TKINTER, reason="needs APGI_REAL_TKINTER=1 and a display (xvfb-run)")
 
 
@@ -77,7 +79,7 @@ class DialogRecorder:
 
 @pytest.fixture()
 def gui_env(tmp_path, monkeypatch):
-    """A hidden real Tk root with modal dialogs recorded and every write kept under tmp_path."""
+    """A real Tk root (hidden except on macOS) with modal dialogs recorded and every write kept under tmp_path."""
     import tkinter as tk
     from tkinter import filedialog, messagebox, simpledialog
 
@@ -106,17 +108,13 @@ def gui_env(tmp_path, monkeypatch):
     before = {p for d in watched for p in d.iterdir()}
     snapshots = {p: p.read_bytes() for d in watched for p in d.glob("*.y*ml")}
     try:
-        root = tk.Tk()
+        root = new_test_root()  # withdrawn except on Aqua; see tests/tk_support.py
     except tk.TclError as exc:  # pragma: no cover - depends on the display
         pytest.skip(f"No usable display for Tk: {exc}")
-    root.withdraw()
     try:
         yield root, rec, tmp_path
     finally:
-        try:
-            root.destroy()
-        except tk.TclError:
-            pass
+        retire_tk_root(root)  # keeps the interpreter alive; see tests/tk_support.py
         for d in watched:
             for p in d.iterdir():
                 if p not in before and p.is_file():
