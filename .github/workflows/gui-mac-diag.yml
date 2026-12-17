@@ -7,6 +7,7 @@ permissions:
 jobs:
   diag:
     runs-on: macos-latest
+    timeout-minutes: 40
     env:
       APGI_ENFORCE_AUTH: "0"
       APGI_ALLOW_EPHEMERAL_MASTER_KEY: "1"
@@ -18,19 +19,38 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - name: Tk micro repros
-        continue-on-error: true
-        run: |
-          for m in version stale_after two_roots_menu toplevel_withdrawn; do python -X faulthandler tests/_mac_tk_diag.py $m || echo "EXIT $? for $m"; done
       - run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -c requirements.lock
-      - name: Handler test alone (fresh process)
+      - name: Variants
         continue-on-error: true
-        run: python -X faulthandler -m pytest "tests/test_gui_real_tk_operation.py::test_validation_gui_handlers_operate_on_a_real_window[Validation_GUI]" -v -s --no-cov -p no:randomly
-      - name: Whole real-tk module alone
-        continue-on-error: true
-        run: python -X faulthandler -m pytest tests/test_gui_real_tk_operation.py -v -s --no-cov -p no:randomly
-      - name: Full CI command with trace
-        continue-on-error: true
-        run: python -X faulthandler -m pytest tests/test_gui_smoke_cross_platform.py tests/test_gui_real_tk_operation.py -v -s --no-cov --timeout=300 -p no:randomly
+        run: |
+          for v in plain cancel_after shared_root no_import_status smoke_then_ops; do
+            timeout 150 python -X faulthandler tests/_mac_tk_diag2.py $v 2>&1 | grep -v '"level"' ; echo "EXIT ${PIPESTATUS[0]} for $v"
+          done
+      - name: Crash reports
+        if: always()
+        run: |
+          ls -la ~/Library/Logs/DiagnosticReports/ || true
+          for f in ~/Library/Logs/DiagnosticReports/*ython*; do
+            echo "=== $f"
+            python - "$f" <<'PY'
+          import json, sys
+          txt = open(sys.argv[1]).read()
+          head, _, body = txt.partition("\n")
+          try:
+              d = json.loads(body)
+          except Exception:
+              print(txt[:6000]); raise SystemExit
+          print("exception:", d.get("exception"), "termination:", d.get("termination", {}).get("indicator"))
+          imgs = d.get("usedImages", [])
+          ft = d.get("faultingThread", 0)
+          for ti, t in enumerate(d.get("threads", [])):
+              if ti != ft and not t.get("triggered"):
+                  continue
+              print("thread", ti, t.get("name"), t.get("queue"))
+              for fr in t.get("frames", [])[:45]:
+                  img = imgs[fr["imageIndex"]].get("name", "?") if fr.get("imageIndex") is not None and fr["imageIndex"] < len(imgs) else "?"
+                  print("   ", img, fr.get("symbol"), fr.get("symbolLocation"))
+          PY
+          done
