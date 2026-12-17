@@ -1,5 +1,12 @@
 # APGI framework v1.2 readiness assessment
 
+> **Status update, 2026-12-17.** This assessment predates the SSOT v1.2 verification fixes.
+> Since then: the core drive, pipeline order, hazard sampling, θ floor and OP-V12 reporting
+> follow SSOT §§7–10 in `apgi_core/reference_v12.py`, `ssot_core.py` and `full_model.py`; every
+> library drive path delegates to EQ-DRIVE-1 (`docs/validation/formulation-register.md`); the
+> protocol bundle is 1.2.0; the golden vectors are pinned in `.apgi-spec.lock`. Current release
+> status is in `RELEASE_CHECKLIST.md`. The table below is kept as the original record.
+
 ## Observed implementation gaps
 
 These observations identify work, not an exhaustive audit of every implementation.

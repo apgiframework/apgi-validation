@@ -1517,8 +1517,9 @@ class APGINeuralSignaturesValidator:
                         S = ignition_system.accumulated_signal(1.0, error_e, precision_i, error_i)
                         ignition_prob = ignition_system.ignition_probability(S, theta_0, 2.0)
                     else:
-                        # Simplified calculation
-                        S = abs(error_e) + precision_i * abs(error_i)
+                        # Simplified calculation: EQ-DRIVE-1 signed excess (SSOT v1.2 §7.5)
+                        m0 = np.sqrt(2.0 / np.pi)
+                        S = (abs(error_e) - m0) + precision_i * (abs(error_i) - m0)
                         ignition_prob = 1 / (1 + np.exp(-2.0 * (S - theta_0)))
 
                     trial_data.append(

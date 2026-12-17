@@ -1,6 +1,7 @@
 # APGI-SCI-006: the acronym expands only to "Allostatic Precision-Gated Ignition".
-# Author list, DOI and release date are to be confirmed by the release authority
-# (AUD-SPEC-05: Zenodo record 21632263 vs 21632264 unresolved), so no DOI is asserted here.
+# AUD-SPEC-05 is resolved by SSOT v1.2 (B-11, D13): 10.5281/zenodo.21632263 is the APGI concept
+# DOI (all versions), 23551315 the v1.1 release and 25024109 the v1.2 release. These DOIs
+# identify the APGI framework archive; this file asserts no software-specific DOI.
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata from this file."
 type: software
@@ -13,6 +14,13 @@ authors:
   - name: "APGI Framework"
 version: "1.3.0"
 repository-code: "https://github.com/apgiframework/apgi-validation"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25024109"
+    description: "APGI framework release v1.2 (Zenodo version DOI)"
+  - type: doi
+    value: "10.5281/zenodo.21632263"
+    description: "APGI framework, all versions (Zenodo concept DOI)"
 keywords:
   - "Allostatic Precision-Gated Ignition"
   - APGI

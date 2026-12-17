@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from apgi_core.reference_v12 import M0, drive as _drive_v12
 from utils.apgi_config import get_apgi_settings
 from utils.apgi_settings import APGISettings
 
@@ -76,7 +77,23 @@ class APGICoreSignal:
 
     @staticmethod
     def accumulated_signal(pi_e: float, ze: float, pi_i_eff: float, zi: float) -> float:
-        """Eq 3.1: St = Pi_e |ze| + Pi_i_eff |zi|"""
+        """EQ-DRIVE-1 (SSOT v1.2 §7.5): S_inst = Πᵉ_rel·(|zᵉ| − m₀) + Πⁱ_rel·(|zⁱ| − m₀).
+
+        The precisions are read as relative precisions Π_rel = Π_eff/Π̄ (EQ-PREC-REL-1);
+        pass Π̄-normalised values. The result is signed: zero in expectation under
+        stimulus-free standard-normal input (TC-07). Delegates to ``reference_v12.drive``.
+        The v1.1 uncentered form Π·|z| is prohibited by SSOT §10.1; it survives only as
+        :meth:`uncentered_signal_v11` for reproducing legacy results.
+        """
+        return _drive_v12(pi_e, ze, pi_i_eff, zi)
+
+    @staticmethod
+    def uncentered_signal_v11(pi_e: float, ze: float, pi_i_eff: float, zi: float) -> float:
+        """NON-CANONICAL v1.1 form Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ| (prohibited by SSOT v1.2 §10.1).
+
+        Kept only to reproduce results computed before v1.2; such results need a
+        versioned rerun before citation (SSOT §10.1, divergences PD-*/PV-*).
+        """
         return pi_e * abs(ze) + pi_i_eff * abs(zi)
 
 
@@ -122,9 +139,11 @@ class APGISystemDynamics:
         dt: float,
     ) -> float:
         """Eq 5.1 & 8.1: Signal Dynamics (ODE/SDE)"""
-        # dS/dt = -S/tau_s + Pi_e|ze| + beta * Pi_i|zi| + eta_s(t)
+        # dS/dt = -S/tau_s + Pi_e(|ze| - m0) + beta * Pi_i(|zi| - m0) + eta_s(t)
+        # Drive terms use the v1.2 signed excess |z| - m0 (EQ-EXCESS-1); SSOT §10.1
+        # prohibits the uncentered drive Pi|z|.
         noise = float(self.rng.normal(0, np.sqrt(dt)))
-        ds_dt = (-s_t / tau_s) + (pi_e * abs(ze)) + (beta * pi_i * abs(zi))
+        ds_dt = (-s_t / tau_s) + (pi_e * (abs(ze) - M0)) + (beta * pi_i * (abs(zi) - M0))
         return float(s_t + ds_dt * dt + noise)
 
     def threshold_dynamics(
@@ -332,7 +351,10 @@ class APGISystem:
         pi_i_eff = self.precision.effective_interoceptive_precision(pi_i_baseline, self.cfg.beta_somatic, m_ca)
 
         # 6. Update system dynamics
-        ds_dt = (-self.s_t / self.cfg.tau_S) + (pi_e * abs(ze)) + (self.cfg.beta_somatic * pi_i_eff * abs(zi))
+        # Signed excess drive (EQ-EXCESS-1); the uncentered Pi|z| is prohibited (SSOT §10.1).
+        ds_dt = (
+            (-self.s_t / self.cfg.tau_S) + (pi_e * (abs(ze) - M0)) + (self.cfg.beta_somatic * pi_i_eff * (abs(zi) - M0))
+        )
         self.s_t = self.dynamics.signal_dynamics(
             self.s_t,
             pi_e,

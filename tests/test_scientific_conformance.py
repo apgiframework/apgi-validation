@@ -17,8 +17,11 @@ from utils.statistical_tests import compute_power_analysis, compute_required_n
 # APGI-SCI-001: canonical signal and strict ignition boundary
 # ---------------------------------------------------------------------------
 
+M0 = math.sqrt(2.0 / math.pi)  # EQ-EXCESS-1
+
+# (Pi_e, z_e, Pi_i_eff, z_i, expected v1.1 uncentered S). The v1.2 drive (EQ-DRIVE-1)
+# is Pi_e*(|z_e| - m0) + Pi_i*(|z_i| - m0); the v1.1 values are kept for the legacy helper.
 GOLDEN = [
-    # (Pi_e, z_e, Pi_i_eff, z_i, expected S)
     (2.0, 0.5, 1.0, 1.0, 2.0),
     (1.0, -1.5, 0.5, 2.0, 2.5),
     (0.0, 3.0, 0.0, -3.0, 0.0),
@@ -26,17 +29,46 @@ GOLDEN = [
 ]
 
 
-@pytest.mark.parametrize("pi_e,z_e,pi_i,z_i,expected", GOLDEN)
-def test_signal_golden_vectors_agree_across_implementations(pi_e, z_e, pi_i, z_i, expected):
+@pytest.mark.parametrize("pi_e,z_e,pi_i,z_i,v11", GOLDEN)
+def test_signal_golden_vectors_agree_across_implementations(pi_e, z_e, pi_i, z_i, v11):
+    """TC-04: every drive implementation computes EQ-DRIVE-1, the reference value."""
+    from apgi_core.reference_v12 import drive
+
+    expected = pi_e * (abs(z_e) - M0) + pi_i * (abs(z_i) - M0)
     a = CoreIgnitionSystem.accumulated_signal(pi_e, z_e, pi_i, z_i)
     b = APGICoreSignal.accumulated_signal(pi_e, z_e, pi_i, z_i)
-    assert a == b
+    assert a == b == drive(pi_e, z_e, pi_i, z_i)
     assert math.isclose(a, expected, rel_tol=0, abs_tol=1e-12)
+    # The v1.1 uncentered form survives only under its non-canonical name.
+    assert math.isclose(CoreIgnitionSystem.uncentered_signal_v11(pi_e, z_e, pi_i, z_i), v11, abs_tol=1e-12)
+    assert CoreIgnitionSystem.uncentered_signal_v11(pi_e, z_e, pi_i, z_i) == APGICoreSignal.uncentered_signal_v11(
+        pi_e, z_e, pi_i, z_i
+    )
 
 
 def test_probe_from_audit_now_matches_specification():
-    # Audit probe: quadratic form gave 0.75, specification requires 2.0.
-    assert CoreIgnitionSystem.accumulated_signal(2.0, 0.5, 1.0, 1.0) == 2.0
+    # Audit probe (Pi_e=2, z_e=0.5, Pi_i=1, z_i=1): quadratic 0.75, v1.1 uncentered 2.0,
+    # v1.2 EQ-DRIVE-1 2*(0.5 - m0) + (1 - m0) = 2 - 3*m0.
+    assert math.isclose(CoreIgnitionSystem.accumulated_signal(2.0, 0.5, 1.0, 1.0), 2.0 - 3 * M0, abs_tol=1e-12)
+
+
+def test_drive_null_point_under_stimulus_free_input():
+    """TC-07 for the library paths: stimulus-free N(0,1) input gives mean drive ~ 0."""
+    z = np.random.default_rng(20261209).standard_normal((200_000, 2))
+    s = np.array([CoreIgnitionSystem.accumulated_signal(1.0, a, 1.0, b) for a, b in z[:20_000]])
+    assert abs(s.mean()) < 0.03
+
+
+def test_theory_multimodal_drive_matches_reference():
+    """TC-04: the Theory module's accumulated signal uses EQ-DRIVE-1."""
+    pytest.importorskip("torch")
+    from apgi_core.reference_v12 import drive
+    from Theory.APGI_Multimodal_Integration import APGICoreIntegration
+
+    integ = APGICoreIntegration.__new__(APGICoreIntegration)
+    for pi_e, z_e, pi_i, z_i, _ in GOLDEN:
+        got = integ.compute_accumulated_signal(z_e, z_i, pi_e, pi_i)
+        assert math.isclose(got, drive(pi_e, z_e, pi_i, z_i), abs_tol=1e-12)
 
 
 @pytest.mark.parametrize("delta,ignites", [(np.nextafter(1.0, 2.0) - 1.0, True), (0.0, False), (-1e-12, False)])
@@ -194,3 +226,52 @@ def test_metabolic_cost_trapezoid_independent():
     s = np.array([0.0, 1.0, 2.0, 1.0, 0.0])
     # Independent hand calculation: dt * (0/2 + 1 + 2 + 1 + 0/2) = 0.1 * 4 = 0.4 [signal·s]
     assert math.isclose(DerivedQuantities.metabolic_cost(s, 0.1), 0.4, rel_tol=1e-6)
+
+
+# ---------------------------------------------------------------------------
+# TC-24: declared divergences of legacy continuous forms (strict xfail)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Declared divergence SCI-F1-QUADRATIC-LEGACY: DynamicalSystemEquations.signal_dynamics "
+        "drives S with ½Π·ε² and clamps S ≥ 0, not the signed EQ-DRIVE-1 excess (SSOT v1.2 §7.5, "
+        "§10.1). Pending the scientific authority (AUD-SPEC-03); see formulation-register.md. "
+        "Results from this path need a versioned rerun before citation."
+    ),
+)
+def test_quadratic_continuous_form_matches_v12_drive():
+    from apgi_core.equations import DynamicalSystemEquations
+    from apgi_core.reference_v12 import drive
+
+    dt, tau = 0.01, 0.3
+    s_new = DynamicalSystemEquations.signal_dynamics(
+        S=0.0, Pi_e=1.0, eps_e=0.1, Pi_i_eff=1.0, eps_i=0.1, tau_S=tau, sigma_S=0.0, dt=dt
+    )
+    assert math.isclose(s_new / dt, drive(1.0, 0.1, 1.0, 0.1), abs_tol=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# TC-10: clamps hold after every modulation and their frequency is reported
+# ---------------------------------------------------------------------------
+
+
+def test_tc10_precision_and_ne_clamps_hold_every_step():
+    from apgi_core.reference_v12 import NE_BOUND, run_core
+
+    rng = np.random.default_rng(10101)
+    n = 2_000
+    # Large inputs push 1/Σ outside [Π_min, Π_max]; γ_NE·g_NE = 1.6 > 0.5 forces the NE clamp.
+    p = {"gamma_ne": 0.8, "g_ne": 2.0, "g_ach": 3.0, "eta_pred_e": 0.05, "eta_pred_i": 0.05}
+    x_e = rng.normal(0.0, 5.0, n)
+    x_i = np.concatenate([rng.normal(0.0, 0.01, n // 2), rng.normal(0.0, 20.0, n // 2)])
+    _, logs, report = run_core(x_e, x_i, rng.random(n), p)
+    for entry in logs:
+        for key in ("pi_e", "pi_i", "pi_e_eff", "pi_i_eff"):
+            assert 0.1 <= entry[key] <= 10.0, (key, entry[key])
+        assert abs(p["gamma_ne"]) * entry["g_ne"] <= NE_BOUND + 1e-15
+    assert report["steps"] == n
+    assert 0.0 < report["precision_clamped_fraction"] <= 1.0
+    assert report["ne_clamped_fraction"] == 1.0

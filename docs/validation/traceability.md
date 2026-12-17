@@ -14,11 +14,11 @@ independent reviewer accepts it (AUD-GOV-01).**
 
 | Req | Status | Implementation | Verification | Remaining (owner) |
 |---|---|---|---|---|
-| PRO-001 | Blocked | bundle 1.1.0 locked; not presented as v1.2 | lock tests | approved v1.2 map + fixtures (AUD-SPEC-01) |
+| PRO-001 | Partial | bundle 1.2.0 locked (adapted from the owner-supplied v1.2 copies; every edit traced in `AMENDMENT-2-TRACE.json`) | lock tests, `scripts/validate_protocols.py` | Amendment 2 DOI (`set_amendment_doi.py`, B-14); independent review waived for v1.2 (B-17) |
 | PRO-002 | **Implemented** | strict JSON, schema+version validation, all-or-nothing `load_all_protocols`, load audit | `test_protocol_lock_enforcement.py` (ID-only, wrong version, no partial state) | — |
 | PRO-003 | Partial | scope declared (consumer GET/HEAD only) in AVP | — | approval of profile |
 | PRO-004 | Partial | `application-validation-profile.md` | — | approval; owner appointment |
-| SCI-001 | **Implemented** | canonical Sₜ in both paths; strict `>`; quadratic form renamed non-canonical | golden vectors, audit probe, equality boundary | approved reference implementation comparison |
+| SCI-001 | **Implemented** | SSOT v1.2 EQ-DRIVE-1 (signed excess, relative precision) in every library path via `reference_v12.drive`; strict `>`; v1.1 uncentered and quadratic forms kept under non-canonical names; quadratic continuous form a strict-xfail divergence | golden vectors (TC-18), cross-implementation drive test (TC-04), null point (TC-07), equality boundary | continuous form (AUD-SPEC-03) |
 | SCI-002 | Blocked | formulation declarations (`formulation-register.md`); seeded RNG | — | approved equation IDs + fixtures (AUD-SPEC-03) |
 | SCI-003 | **Implemented** | `apgi_core/temporal_hierarchy.py`; processor L0–L4 with range checks; settings 5 levels | boundary/out-of-range tests | confirm L3/L4 numeric bounds |
 | SCI-004 | Blocked | draft map + `scripts/scan_notation.py` inventory (494 bare α/β/θ/τ/γ bindings) | see tests | Notation Appendix, then rename and keep a zero-findings scan |

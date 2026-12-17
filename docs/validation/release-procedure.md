@@ -9,8 +9,10 @@ by design.
 | Domain | Version | Source of truth | Tested relationship |
 |---|---|---|---|
 | Application | 1.3.0 | `pyproject.toml`, `utils/versioning.py` | equality tested (`test_release_and_terminology.py`) |
-| Protocol bundle | 1.1.0 | `protocols/MANIFEST.json`, `config/protocol_lock.json` | app 1.3.0 loads only bundle 1.1.0 (lock + schema tests) |
-| Governing protocol | v1.2 | specification (draft) | **UNRESOLVED** — no approved 1.1.0→1.2 mapping (AUD-SPEC-01) |
+| APGI framework release | v1.2 (tag `v1.2.0`, DOI 10.5281/zenodo.25024109) | SSOT v1.2, 2026-12-09 (§1, B-11) | the application version is independent of the framework release |
+| Protocol bundle | 1.2.0 | `protocols/MANIFEST.json`, `config/protocol_lock.json` | app 1.3.0 loads only bundle 1.2.0 (lock + schema tests, `scripts/validate_protocols.py`) |
+| Canonical core | SSOT v1.2 · apgi-lean specification 0.7.0 | `apgi_core/reference_v12.py`, `.apgi-spec.lock` (registry commit, golden-vector SHA-256) | `tests/test_golden_vectors.py` (57 vectors, TC-18), `tests/test_scientific_conformance.py` (TC-04) |
+| Registered protocol | OSF yk29g, Amendment 2 filed 2026-12-09 (SSOT) | `protocols/AMENDMENT-2-TRACE.json` | bundle records the filing as pending until the amendment DOI is recorded (`set_amendment_doi.py`, B-14) |
 | Local inter-protocol contract | 1.0 | `utils/protocol_contracts.py` | `tests/test_protocol_contracts.py` |
 | ProtocolResult exchange schema | 2.0.0 | `utils/protocol_schema.py` | `tests/test_provenance_and_reports.py` |
 | Validation report schema | 2.0.0 | `config/schemas/validation_report.schema.json` | contract + signature tests |

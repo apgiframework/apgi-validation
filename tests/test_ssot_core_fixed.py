@@ -237,12 +237,12 @@ class TestTC09SignSymmetry:
 
 
 # ============================================================================
-# TC-10: Allostatic Cost/Value Dynamics (NEW - FIXED BUG)
+# EQ-ALLO-1 cost/value terms (SSOT §8.4). Not TC-10: SSOT TC-10 is the clamp test in test_scientific_conformance.py
 # ============================================================================
 
 
-class TestTC10AllostatiCostValue:
-    """TC-10: Cost and value weights modulate threshold (FIXED BUG).
+class TestAllostaticCostValue:
+    """EQ-ALLO-1: Cost and value weights modulate threshold (FIXED BUG).
 
     This test was not in the original but is critical to verify the fix.
     """

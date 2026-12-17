@@ -516,7 +516,9 @@ class APGICoreIntegration:
         """
         Compute total precision-weighted surprise
 
-        Theory: "Sₜ = Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ|"
+        Theory (SSOT v1.2 EQ-DRIVE-1): "S_inst = Πᵉ_rel·(|zᵉ| − m₀) + Πⁱ_rel·(|zⁱ| − m₀)",
+        m₀ = √(2/π). The v1.1 uncentered form Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ| is prohibited by
+        SSOT §10.1. Precisions are read as relative precisions Π_eff/Π̄.
 
         This is THE CORE FORMULA that integrates cross-modal prediction errors
 
@@ -527,10 +529,11 @@ class APGICoreIntegration:
             Pi_i_eff: Effective interoceptive precision (after somatic modulation)
 
         Returns:
-            Total surprise magnitude (dimensionless)
+            Signed precision-weighted excess surprise (AU); zero in expectation
+            under stimulus-free standard-normal input
         """
-        # Use absolute values (unsigned surprise magnitude)
-        S_t = Pi_e * np.abs(z_e) + Pi_i_eff * np.abs(z_i)
+        m0 = np.sqrt(2.0 / np.pi)  # EQ-EXCESS-1
+        S_t = Pi_e * (np.abs(z_e) - m0) + Pi_i_eff * (np.abs(z_i) - m0)
 
         return S_t
 

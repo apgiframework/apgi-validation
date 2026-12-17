@@ -6,30 +6,43 @@ so this register uses local IDs (`SCI-F*`) that must be mapped once approved.
 
 ## SCI-F1 — accumulated signal and ignition (APGI-SCI-001)
 
-Specification: **Sₜ = Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ|**, ignition iff **Sₜ > θₜ** (strict).
+Specification: SSOT v1.2 **EQ-DRIVE-1** (§7.5), the signed precision-weighted excess
+**S_inst = Πᵉ_rel·(|zᵉ| − m₀) + Πⁱ_rel·(|zⁱ| − m₀)**, m₀ = √(2/π), Π_rel = Π_eff/Π̄;
+ignition iff **S > θ_eff** (strict, EQ-IGN-1) or by the dt-invariant hazard (EQ-HAZARD-1).
+SSOT §10.1 prohibits the uncentered drive Π·|z|.
 
-| Entry point | Formula | Conforms |
+| Entry point | Formula | Conforms to v1.2 |
 |---|---|---|
-| `apgi_core.equations.CoreIgnitionSystem.accumulated_signal` | Πᵉ\|zᵉ\| + Πⁱ_eff\|zⁱ\| | Yes (changed in this release) |
-| `apgi_core.engine.APGICoreSignal.accumulated_signal` | Πᵉ\|zᵉ\| + Πⁱ_eff\|zⁱ\| | Yes |
+| `apgi_core.reference_v12.drive`, `core_step` | EQ-DRIVE-1 | Yes (reference; golden vectors TC-18) |
+| `apgi_core.equations.CoreIgnitionSystem.accumulated_signal` | EQ-DRIVE-1 via `reference_v12.drive` | Yes (2026-12-17) |
+| `apgi_core.engine.APGICoreSignal.accumulated_signal` | EQ-DRIVE-1 via `reference_v12.drive` | Yes (2026-12-17) |
+| `Theory.APGI_Multimodal_Integration.APGICoreIntegration.compute_accumulated_signal` | EQ-DRIVE-1 | Yes (2026-12-17) |
+| `apgi_core.engine.APGISystemDynamics.signal_dynamics`, `APGIEngine.step` | continuous form with excess drive terms | Drive term yes; continuous form pending (SCI-F2) |
 | `CoreIgnitionSystem.ignites`, `APGIIgnitionMechanism.hard_ignition` | `S > θ` | Yes |
-| `CoreIgnitionSystem.quadratic_surprise_signal` | ½Πᵉ(εᵉ)² + ½Πⁱ_eff(εⁱ)² | **No — explicitly non-canonical**, kept as `SCI-F1-QUADRATIC-LEGACY` |
+| `uncentered_signal_v11` (equations, engine) | Πᵉ·\|zᵉ\| + Πⁱ_eff·\|zⁱ\| | **No — non-canonical v1.1 form**, kept to reproduce legacy results |
+| `CoreIgnitionSystem.quadratic_surprise_signal` | ½Πᵉ(εᵉ)² + ½Πⁱ_eff(εⁱ)² | **No — explicitly non-canonical**, `SCI-F1-QUADRATIC-LEGACY` |
+
+Verification: `tests/test_scientific_conformance.py` checks every canonical entry point
+against `reference_v12.drive` (TC-04), the stimulus-free null point (TC-07) and the strict
+equality boundary.
 
 ### Adjudication record
 
-* **Conflict:** before this release `CoreIgnitionSystem.accumulated_signal` returned the
-  quadratic energy form. Audit probe (Πᵉ=2, zᵉ=0.5, Πⁱ=1, zⁱ=1): quadratic 0.75,
-  specification 2.0. The two library paths disagreed.
-* **Resolution applied:** the governing software specification wins for any
-  implementation of ignition. Both library paths now return 2.0 for the probe; golden
-  vectors and the equality boundary are tested in `tests/test_scientific_conformance.py`.
-* **Open:** the continuous dynamics `DynamicalSystemEquations.signal_dynamics`
-  (`dS/dt = −S/τ_S + ½Πᵉ(εᵉ)² + ½Πⁱ_eff(εⁱ)² + σξ`) still uses quadratic drive. The
-  specification states formulations are not numerically interchangeable; whether this
-  continuous reduced form is approved, and with which drive term, needs the scientific
-  authority (AUD-SPEC-03). It is declared below and **not** used for the canonical rule.
+* **2026-12-17 (SSOT v1.2):** the library paths returned the v1.1 uncentered drive, which
+  SSOT §10.1 prohibits. They now delegate to `reference_v12.drive`. Audit probe
+  (Πᵉ=2, zᵉ=0.5, Πⁱ=1, zⁱ=1): quadratic 0.75, v1.1 uncentered 2.0, v1.2 2 − 3m₀ ≈ −0.394.
+  The v1.1 form survives only as `uncentered_signal_v11`.
+* **Earlier release:** `CoreIgnitionSystem.accumulated_signal` returned the quadratic
+  energy form; it was moved to `quadratic_surprise_signal`.
+* **Open — declared divergence:** the continuous dynamics
+  `DynamicalSystemEquations.signal_dynamics`
+  (`dS/dt = −S/τ_S + ½Πᵉ(εᵉ)² + ½Πⁱ_eff(εⁱ)² + σξ`, S clamped ≥ 0) still uses the
+  quadratic drive. It is recorded as a strict xfail
+  (`test_quadratic_continuous_form_matches_v12_drive`, TC-24) pending the scientific
+  authority (AUD-SPEC-03), and is **not** used for the canonical rule.
 * **Downstream effect:** `Validation/VP_09` calls `accumulated_signal`; its simulated
-  numbers change. VP outputs are synthetic and carry no registered vote.
+  numbers change. VP outputs are synthetic and carry no registered vote. Results computed
+  under the uncentered drive need a versioned rerun before citation (SSOT §10.1).
 
 ## SCI-F2 — dynamic threshold and dynamics (APGI-SCI-002)
 

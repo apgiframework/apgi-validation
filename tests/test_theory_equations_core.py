@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pytest
 
@@ -35,9 +37,12 @@ def test_accumulated_signal():
     eps_e = 0.5
     Pi_i_eff = 1.0
     eps_i = 1.0
-    # Canonical (APGI-SCI-001): 2.0 * |0.5| + 1.0 * |1.0| = 2.0
-    assert CoreIgnitionSystem.accumulated_signal(Pi_e, eps_e, Pi_i_eff, eps_i) == 2.0
-    assert CoreIgnitionSystem.accumulated_signal(Pi_e, -eps_e, Pi_i_eff, -eps_i) == 2.0
+    # Canonical v1.2 (EQ-DRIVE-1): 2.0 * (|0.5| - m0) + 1.0 * (|1.0| - m0) = 2 - 3 m0
+    m0 = math.sqrt(2.0 / math.pi)
+    assert math.isclose(CoreIgnitionSystem.accumulated_signal(Pi_e, eps_e, Pi_i_eff, eps_i), 2.0 - 3 * m0)
+    assert math.isclose(CoreIgnitionSystem.accumulated_signal(Pi_e, -eps_e, Pi_i_eff, -eps_i), 2.0 - 3 * m0)
+    # The v1.1 uncentered form is kept under an explicit non-canonical name
+    assert CoreIgnitionSystem.uncentered_signal_v11(Pi_e, eps_e, Pi_i_eff, eps_i) == 2.0
     # Legacy quadratic form is retained under an explicit non-canonical name
     assert CoreIgnitionSystem.quadratic_surprise_signal(Pi_e, eps_e, Pi_i_eff, eps_i) == 0.75
 

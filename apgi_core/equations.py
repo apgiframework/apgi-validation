@@ -194,14 +194,19 @@ class CoreIgnitionSystem:
         eps_i: float,
     ) -> float:
         """
-        Canonical accumulated signal (APGI-SCI-001, formulation ``SCI-F1``):
+        Canonical instantaneous drive (APGI-SCI-001, formulation ``SCI-F1``;
+        SSOT v1.2 EQ-DRIVE-1, §7.5):
 
-        Sₜ = Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ|
+        S_inst = Πᵉ_rel·(|zᵉ| − m₀) + Πⁱ_rel·(|zⁱ| − m₀),  m₀ = √(2/π)
 
-        ``eps_e``/``eps_i`` must be the precision-normalised prediction errors
-        (z-scores) zᵉ and zⁱ. This is the form the governing software
-        specification requires for any implementation of ignition; it agrees
-        with :func:`apgi_core.engine.APGICoreSignal.accumulated_signal`.
+        ``eps_e``/``eps_i`` must be the standardized prediction errors (z-scores)
+        zᵉ and zⁱ, and the precisions relative precisions Π_eff/Π̄. The result is
+        signed and has zero mean under stimulus-free standard-normal input (TC-07).
+        It delegates to ``apgi_core.reference_v12.drive`` and agrees with
+        :func:`apgi_core.engine.APGICoreSignal.accumulated_signal` (TC-04).
+
+        The v1.1 uncentered form Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ| is prohibited by SSOT §10.1;
+        it is kept, labelled non-canonical, as :meth:`uncentered_signal_v11`.
 
         The previous quadratic energy form ``½Π(ε)²`` is kept, explicitly
         labelled non-canonical, as :meth:`quadratic_surprise_signal`. See
@@ -214,7 +219,23 @@ class CoreIgnitionSystem:
             eps_i: Interoceptive z-scored prediction error zⁱ
 
         Returns:
-            Accumulated signal Sₜ (dimensionless, precision-weighted |z|)
+            Instantaneous drive S_inst (AU, signed precision-weighted excess |z|)
+        """
+        from apgi_core.reference_v12 import drive
+
+        return drive(Pi_e, eps_e, Pi_i_eff, eps_i)
+
+    @staticmethod
+    def uncentered_signal_v11(
+        Pi_e: float,
+        eps_e: float,
+        Pi_i_eff: float,
+        eps_i: float,
+    ) -> float:
+        """NON-CANONICAL v1.1 form S = Πᵉ·|zᵉ| + Πⁱ_eff·|zⁱ| (prohibited by SSOT v1.2 §10.1).
+
+        Retained only to reproduce results computed before v1.2; such results
+        need a versioned rerun before citation (SSOT §10.1).
         """
         return Pi_e * abs(eps_e) + Pi_i_eff * abs(eps_i)
 
