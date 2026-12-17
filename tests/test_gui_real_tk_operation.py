@@ -28,7 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from tests.tk_support import retire_tk_root  # noqa: E402
+from tests.tk_support import new_test_root, retire_tk_root  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not REAL_TKINTER, reason="needs APGI_REAL_TKINTER=1 and a display (xvfb-run)")
 
@@ -79,7 +79,7 @@ class DialogRecorder:
 
 @pytest.fixture()
 def gui_env(tmp_path, monkeypatch):
-    """A hidden real Tk root with modal dialogs recorded and every write kept under tmp_path."""
+    """A real Tk root (hidden except on macOS) with modal dialogs recorded and every write kept under tmp_path."""
     import tkinter as tk
     from tkinter import filedialog, messagebox, simpledialog
 
@@ -108,10 +108,9 @@ def gui_env(tmp_path, monkeypatch):
     before = {p for d in watched for p in d.iterdir()}
     snapshots = {p: p.read_bytes() for d in watched for p in d.glob("*.y*ml")}
     try:
-        root = tk.Tk()
+        root = new_test_root()  # withdrawn except on Aqua; see tests/tk_support.py
     except tk.TclError as exc:  # pragma: no cover - depends on the display
         pytest.skip(f"No usable display for Tk: {exc}")
-    root.withdraw()
     try:
         yield root, rec, tmp_path
     finally:
@@ -140,11 +139,7 @@ def _drive(gui, root, ops) -> list[str]:
             failures.append(f"{name}: missing")
             continue
         try:
-            if os.environ.get("APGI_GUI_TRACE"):
-                print(f"[trace] {name} call", file=sys.__stderr__, flush=True)
             fn(*args)
-            if os.environ.get("APGI_GUI_TRACE"):
-                print(f"[trace] {name} pump", file=sys.__stderr__, flush=True)
             _pump(root)
         except Exception as exc:  # noqa: BLE001 - a handler that raises is the defect under test
             failures.append(f"{name}{args!r}: {type(exc).__name__}: {exc}")

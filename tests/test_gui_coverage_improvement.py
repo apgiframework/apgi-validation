@@ -12,7 +12,7 @@ import os
 
 import pytest
 
-from tests.tk_support import retire_tk_root
+from tests.tk_support import new_test_root, retire_tk_root
 
 REAL_TKINTER = os.environ.get("APGI_REAL_TKINTER", "").strip().lower() in {"1", "true", "yes"}
 
@@ -54,10 +54,9 @@ def tk_root():
     import tkinter as tk
 
     try:
-        root = tk.Tk()
+        root = new_test_root()  # withdrawn except on Aqua; see tests/tk_support.py
     except tk.TclError as exc:  # pragma: no cover
         pytest.skip(f"No usable display for Tk: {exc}")
-    root.withdraw()
     try:
         yield root
     finally:

@@ -17,7 +17,7 @@ import sys
 
 import pytest
 
-from tests.tk_support import retire_tk_root
+from tests.tk_support import new_test_root, retire_tk_root
 
 REAL_TKINTER = os.environ.get("APGI_REAL_TKINTER", "").strip().lower() in {"1", "true", "yes"}
 
@@ -59,18 +59,16 @@ def test_real_tkinter_is_active():
 
 @pytest.fixture()
 def tk_root():
-    """Provide a hidden real Tk root, destroyed after the test."""
+    """Provide a real Tk root (hidden except on macOS), retired after the test."""
     if not REAL_TKINTER:
         pytest.skip("Set APGI_REAL_TKINTER=1 (with a display, e.g. xvfb-run) to run GUI smoke tests")
 
     import tkinter as tk
 
     try:
-        root = tk.Tk()
+        root = new_test_root()  # withdrawn except on Aqua; see tests/tk_support.py
     except tk.TclError as exc:
         pytest.skip(f"No usable display for Tk: {exc}")
-
-    root.withdraw()
     try:
         yield root
     finally:
