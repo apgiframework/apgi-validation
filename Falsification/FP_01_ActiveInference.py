@@ -65,7 +65,7 @@ from scipy import stats
 from scipy.optimize import curve_fit
 from scipy.stats import binomtest
 
-from apgi_core.reference_v12 import OP_V12, hazard_prob
+from apgi_core.sim_core import SimAccumulator
 from utils.constants import LEVEL_TIMESCALES
 
 try:
@@ -1221,8 +1221,8 @@ class APGIActiveInferenceAgent:
         self.Pi_i: float = config.get("Pi_i_init", 1.0)  # Interoceptive precision
         self.beta = config.get("beta", 1.2)  # Somatic bias
 
-        # Precision learning rates
-        self.lr_precision = config.get("lr_precision", 0.05)
+        # β_SM of EQ-PREC-SM-1; self.beta above weights interoceptive cost in the value signal only
+        self.beta_sm = config.get("beta_sm", 0.5)
 
         # =====================
         # SOMATIC MARKERS
@@ -1240,15 +1240,10 @@ class APGIActiveInferenceAgent:
         # IGNITION MECHANISM
         # =====================
 
-        self.S_t = 0.0  # Accumulated surprise
-        self.theta_t = config.get("theta_init", 0.5)  # Ignition threshold
-        self.theta_0 = config.get("theta_baseline", 0.5)
-        self.alpha = config.get("alpha", 8.0)  # Sigmoid steepness
-
-        # Threshold adaptation
-        self.tau_S = config.get("tau_S", 0.3)
-        self.tau_theta = config.get("tau_theta", 10.0)
-        self.eta_theta = config.get("eta_theta", 0.01)
+        # Accumulation, threshold, ignition and reset: SSOT v1.2 §10 at OP-V12
+        self.core = SimAccumulator(config.get("core_params"))
+        self.S_t = self.core.S
+        self.theta_t = self.core.theta
 
         # =====================
         # GLOBAL WORKSPACE
@@ -1257,8 +1252,6 @@ class APGIActiveInferenceAgent:
         self.workspace_content: Dict[str, Any] = {}
         self.ignition_history: List[Dict[str, Any]] = []
         self.conscious_access = False
-        self._eps_e_buffer: deque[float] = deque(maxlen=50)
-        self._eps_i_buffer: deque[float] = deque(maxlen=50)
         self.last_policy_entropy = 1.0
 
         # =====================
@@ -1293,15 +1286,6 @@ class APGIActiveInferenceAgent:
         self.information_value = 0.0
         self.time = 0.0
         self.last_action = 0
-
-    def _stable_sigmoid(self, x: float, alpha: float) -> float:
-        """Numerically stable sigmoid function"""
-        z = alpha * x
-        if z >= 0:
-            return 1.0 / (1.0 + np.exp(-z))
-        else:
-            z_exp = np.exp(z)
-            return z_exp / (1.0 + z_exp)
 
     def step(self, observation: Dict, dt: float = 0.05) -> int:
         """
@@ -1358,52 +1342,21 @@ class APGIActiveInferenceAgent:
         eps_i = intero_actual - intero_pred
 
         # =====================
-        # 3. PRECISION UPDATING
+        # 3-6. CANONICAL PIPELINE (SSOT §10): precision, drive, threshold, ignition, reset
         # =====================
 
-        # Update precision based on prediction error reliability
-        # High variance in recent errors → lower precision
-        self._update_precision(eps_e, eps_i)
-
-        # =====================
-        # 4. SURPRISE ACCUMULATION
-        # =====================
-
-        # APGI core equation
-        input_drive = self.Pi_e * np.linalg.norm(eps_e) + self.beta * self.Pi_i * np.linalg.norm(eps_i)
-
-        # Dynamical update
-        dS_dt = -self.S_t / self.tau_S + input_drive
-        self.S_t += dS_dt * dt
-        self.S_t = max(0.0, self.S_t)
-
-        # =====================
-        # 5. THRESHOLD DYNAMICS
-        # =====================
-
-        # Compute metabolic cost of current processing
-        self.metabolic_cost = self._compute_metabolic_cost()
-
-        # Compute information value of workspace content
-        self.information_value = self._compute_information_value()
-
-        # Threshold adaptation
-        dtheta_dt = (self.theta_0 - self.theta_t) / self.tau_theta + self.eta_theta * (
-            self.metabolic_cost - self.information_value
+        context = np.concatenate([self.extero_model.get_level("context"), self.intero_model.get_level("homeostatic")])
+        log = self.core.step(
+            float(np.linalg.norm(eps_e)),
+            float(np.linalg.norm(eps_i)),
+            dt,
+            m_hat=self._somatic_estimate(context),
+            beta_sm=self.beta_sm,
         )
-        if not np.isfinite(dtheta_dt):
-            dtheta_dt = 0
-        self.theta_t += dtheta_dt * dt
-        self.theta_t = np.clip(self.theta_t, 0.0, 2.0)
-
-        # =====================
-        # 6. IGNITION CHECK
-        # =====================
-
-        P_ignition = self._stable_sigmoid(self.S_t - self.theta_t, self.alpha)
-        self.conscious_access = np.random.random() < hazard_prob(
-            OP_V12["r_max"], P_ignition, dt
-        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
+        self.S_t, self.theta_t = self.core.S, self.core.theta
+        self.Pi_e, self.Pi_i = log["pi_e_eff"], log["pi_i_eff"]
+        self.metabolic_cost, self.information_value = log["C"], log["V"]
+        self.conscious_access = bool(log["B"])
 
         if self.conscious_access:
             # IGNITION OCCURRED
@@ -1428,18 +1381,15 @@ class APGIActiveInferenceAgent:
                 context=self.extero_model.get_level("context"),
             )
 
-            # Partial reset of surprise
-            self.S_t *= 1 - self.config.get("rho", 0.7)
-
             # Record ignition
             self.ignition_history.append(
                 {
                     "time": self.time,
-                    "S_t": self.S_t + self.config.get("rho", 0.7) * self.S_t,  # Pre-reset
+                    "S_t": log["S_decided"],  # the value the threshold was compared with
                     "theta_t": self.theta_t,
-                    "Pi_e_eps_e": self.Pi_e * np.linalg.norm(eps_e),
-                    "Pi_i_eps_i": self.Pi_i * np.linalg.norm(eps_i),
-                    "intero_dominant": (self.Pi_i * np.linalg.norm(eps_i) > self.Pi_e * np.linalg.norm(eps_e)),
+                    "drive_e": log["drive_e"],
+                    "drive_i": log["drive_i"],
+                    "intero_dominant": log["drive_i"] > log["drive_e"],
                 }
             )
 
@@ -1536,53 +1486,9 @@ class APGIActiveInferenceAgent:
             # Also update implicit policy
             self.implicit_policy.update(total_value)
 
-    def _update_precision(self, eps_e: np.ndarray, eps_i: np.ndarray):
-        """Update precision based on prediction error statistics"""
-
-        # Track running variance of prediction errors - initialize if needed
-        if not hasattr(self, "_eps_e_buffer"):
-            self._eps_e_buffer = deque(maxlen=50)
-        if not hasattr(self, "_eps_i_buffer"):
-            self._eps_i_buffer = deque(maxlen=50)
-
-        self._eps_e_buffer.append(float(np.linalg.norm(eps_e)))
-        self._eps_i_buffer.append(float(np.linalg.norm(eps_i)))
-
-        if len(self._eps_e_buffer) > 10:
-            # Precision = 1 / variance (approximately)
-            var_e = np.var(list(self._eps_e_buffer)) + 0.01
-            var_i = np.var(list(self._eps_i_buffer)) + 0.01
-
-            target_Pi_e = 1.0 / var_e
-            target_Pi_i = 1.0 / var_i
-
-            # Smooth update
-            self.Pi_e += self.lr_precision * (target_Pi_e - self.Pi_e)
-            self.Pi_i += self.lr_precision * (target_Pi_i - self.Pi_i)
-
-            # Clip to reasonable range
-            self.Pi_e = float(np.clip(self.Pi_e, 0.1, 5.0))
-            self.Pi_i = float(np.clip(self.Pi_i, 0.1, 5.0))
-
-    def _compute_metabolic_cost(self) -> float:
-        """Compute metabolic cost of current processing"""
-
-        # Workspace maintenance is costly
-        workspace_cost = 1.0 if self.conscious_access else 0.2
-
-        # High precision is costly
-        precision_cost = 0.1 * (self.Pi_e + self.Pi_i)
-
-        # Working memory is costly
-        wm_cost = 0.05 * len(self.working_memory)
-
-        return workspace_cost + precision_cost + wm_cost
-
-    def _compute_information_value(self) -> float:
-        """Compute information value of workspace content"""
-        if not self.workspace_content:
-            return 0.0
-        return self.workspace_content.get("S_t", 0.0)
+    def _somatic_estimate(self, context: np.ndarray) -> float:
+        """M̂(c,a) for the last action taken, clipped to [−2, +2] (EQ-SM-1)."""
+        return float(np.clip(self.somatic_markers.predict(context)[self.last_action], -2.0, 2.0))
 
 
 class StandardPPAgent:
@@ -1808,13 +1714,12 @@ class GWTOnlyAgent:
             model_type="intero",
         )
 
-        # Ignition mechanism but no interoceptive precision weighting
-        self.S_t = 0.0  # Accumulated surprise
-        self.theta_t = config.get("theta_init", 0.5)  # Fixed threshold
-        self.theta_0 = config.get("theta_baseline", 0.5)
-        # Apply clipping to alpha to prevent sigmoid overflow
-        self.alpha = np.clip(config.get("alpha", 8.0), 0.1, 50.0)  # Sigmoid steepness with overflow protection
-        self.tau_S = config.get("tau_S", 0.3)
+        # Exteroceptive channel only; fixed threshold (no allostatic terms)
+        self.core = SimAccumulator(
+            {"eta_theta": 0.0, "delta_reset": 0.0, **config.get("core_params", {})}, intero=False
+        )
+        self.S_t = self.core.S
+        self.theta_t = self.core.theta
 
         # No somatic markers
         self.policy_network = PolicyNetwork(
@@ -1835,15 +1740,6 @@ class GWTOnlyAgent:
         # Precision weights (initialized for type safety)
         self.Pi_e: float = 1.0
         self.Pi_i: float = 1.0
-
-    def _stable_sigmoid(self, x: float, alpha: float) -> float:
-        """Numerically stable sigmoid function"""
-        z = alpha * x
-        if z >= 0:
-            return 1.0 / (1.0 + np.exp(-z))
-        else:
-            z_exp = np.exp(z)
-            return z_exp / (1.0 + z_exp)
 
     def step(self, observation: Dict, dt: float = 0.05) -> int:
         """GWT processing without somatic markers"""
@@ -1878,19 +1774,10 @@ class GWTOnlyAgent:
         self.extero_model.update(eps_e)
         self.intero_model.update(eps_i)
 
-        # Ignition based only on exteroceptive surprise (no interoceptive term)
-        input_drive = np.linalg.norm(eps_e)
-
-        # Dynamical update
-        dS_dt = -self.S_t / self.tau_S + input_drive
-        self.S_t += dS_dt * dt
-        self.S_t = max(0.0, self.S_t)
-
-        # Check ignition (fixed threshold, no adaptation)
-        P_ignition = self._stable_sigmoid(self.S_t - self.theta_t, self.alpha)
-        self.conscious_access = np.random.random() < hazard_prob(
-            OP_V12["r_max"], P_ignition, dt
-        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
+        # Ignition from exteroceptive surprise only (SSOT §10)
+        log = self.core.step(float(np.linalg.norm(eps_e)), 0.0, dt)
+        self.S_t, self.theta_t = self.core.S, self.core.theta
+        self.conscious_access = bool(log["B"])
 
         if self.conscious_access:
             # Broadcast to workspace (without somatic markers)
@@ -1912,9 +1799,6 @@ class GWTOnlyAgent:
                     "intero_dominant": False,  # Never interoceptive dominant
                 }
             )
-
-            # Partial reset of surprise
-            self.S_t *= 0.3
 
         # Action selection
         if self.conscious_access:
@@ -2043,13 +1927,7 @@ def run_main():
     # F1.4: Threshold adaptation - tuned parameters for faster adaptation and better performance
     config = {
         "n_actions": 4,
-        "theta_init": 0.5,
-        "alpha": 12.0,  # Increased for sharper threshold crossing (was 8.0)
-        "tau_S": 0.3,
-        "tau_theta": 25.0,  # Slightly increased for better adaptation dynamics (was 20.0)
-        "eta_theta": 0.05,  # Increased 5x for measurable threshold adaptation (was 0.01)
         "beta": 2.0,  # Increased somatic gain for better interoceptive advantage (was 1.5)
-        "rho": 0.8,  # Increased precision weight for stronger modulation (was 0.7)
         "lr_extero": 0.01,
         "lr_intero": 0.01,
         "lr_precision": 0.05,
@@ -2169,8 +2047,7 @@ def compute_threshold_ablation_reduction(baseline_rewards: List[float], agent, e
     obs = env.reset()
 
     # Temporarily disable ignition mechanism
-    original_theta = getattr(agent, "theta_t", 0.5)
-    agent.theta_t = float("inf")  # Never ignite
+    agent.core.ignition_enabled = False
 
     for _ in range(min(n_episodes, len(baseline_rewards))):
         action = agent.step(obs)
@@ -2179,8 +2056,7 @@ def compute_threshold_ablation_reduction(baseline_rewards: List[float], agent, e
         ablation_rewards.append(reward)
         obs = next_obs if not done else env.reset()
 
-    # Restore original threshold
-    agent.theta_t = original_theta
+    agent.core.ignition_enabled = True
 
     # Compute reduction: (full - ablated) / full
     baseline_mean = np.mean(baseline_rewards[: len(ablation_rewards)])
@@ -2212,13 +2088,7 @@ def compute_precision_ablation_reduction(baseline_rewards: List[float], agent, e
     ablation_rewards = []
     obs = env.reset()
 
-    # Store original precision values
-    original_pi_e = getattr(agent, "Pi_e", 1.0)
-    original_pi_i = getattr(agent, "Pi_i", 1.0)
-
-    # Set uniform precision
-    agent.Pi_e = 1.0
-    agent.Pi_i = 1.0
+    agent.core.constant_pi_e = agent.core.constant_pi_i = True
 
     for _ in range(min(n_episodes, len(baseline_rewards))):
         action = agent.step(obs)
@@ -2227,9 +2097,7 @@ def compute_precision_ablation_reduction(baseline_rewards: List[float], agent, e
         ablation_rewards.append(reward)
         obs = next_obs if not done else env.reset()
 
-    # Restore original precision
-    agent.Pi_e = original_pi_e
-    agent.Pi_i = original_pi_i
+    agent.core.constant_pi_e = agent.core.constant_pi_i = False
 
     # Compute reduction
     baseline_mean = np.mean(baseline_rewards[: len(ablation_rewards)])
@@ -2255,13 +2123,7 @@ def run_comprehensive_simulation():
     # Tuned parameters for falsification criteria F1.1-F1.6
     config = {
         "n_actions": 4,
-        "theta_init": 0.5,
-        "alpha": 12.0,  # Increased for sharper threshold crossing (was 8.0)
-        "tau_S": 0.3,
-        "tau_theta": 25.0,  # Slightly increased for better adaptation dynamics
-        "eta_theta": 0.05,  # Increased 5x for measurable threshold adaptation
         "beta": 2.0,  # Increased somatic gain for better interoceptive advantage
-        "rho": 0.8,  # Increased precision weight for stronger modulation
     }
 
     # Agents

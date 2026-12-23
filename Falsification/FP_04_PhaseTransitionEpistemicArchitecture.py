@@ -64,7 +64,7 @@ except Exception:
     _PROTOCOL_SPEC_FP04 = None
 
 # Import constants from centralized location
-from apgi_core.reference_v12 import OP_V12, hazard_prob
+from apgi_core.sim_core import SimAccumulator
 from utils.constants import (  # HIGH-02: Import from constants, VISUAL_CONSTANTS
     F4_CRITICAL_SLOWING_MIN_RATIO,
     F4_CRITICAL_SLOWING_P_VALUE,
@@ -73,7 +73,6 @@ from utils.constants import (  # HIGH-02: Import from constants, VISUAL_CONSTANT
     F4_MIN_SPECIFICITY,
     FP3_DOC_SIGNAL_MULTIPLIERS,
     FP3_DOC_SYNTHETIC_FEATURE_WEIGHTS,
-    MODEL_PARAMS,
     SHUFFLE_SEED_OFFSET,
     VISUAL_CONSTANTS,
 )
@@ -115,9 +114,6 @@ APGI_TEST_MODE = os.environ.get("APGI_TEST_MODE", "false").lower() == "true"
 
 # Constants for better maintainability - imported from utils.constants
 # Individual protocol-specific defaults that are not in central constants
-DEFAULT_SURPRISE_THRESHOLD = 0.5
-DEFAULT_ETA_THETA = 0.01
-DEFAULT_SURPRISE_RESET_FACTOR = 0.3
 DEFAULT_N_BINS = 20
 DEFAULT_WINDOW_SIZE = 50
 DEFAULT_MIN_LAG = 10
@@ -125,7 +121,7 @@ DEFAULT_MIN_SAMPLES = 20
 DEFAULT_MIN_SUBSERIES = 10
 DEFAULT_HURST_LAG_MULTIPLIER = 4
 DEFAULT_SIMULATION_DURATION = 50.0
-DEFAULT_DT = 0.1
+DEFAULT_DT = 0.05  # EQ-STEP-1: dt <= tau_S / 10
 # Reduce simulations in test mode to prevent hanging
 DEFAULT_N_SIMULATIONS = 2 if APGI_TEST_MODE else 5  # Reduced from 10 to prevent hanging
 DEFAULT_PRINT_INTERVAL = 5
@@ -164,9 +160,6 @@ MIN_SPECIFICITY = F4_MIN_SPECIFICITY
 MIN_POWER = F4_MIN_POWER
 
 # Import model parameters from constants
-DEFAULT_ALPHA = MODEL_PARAMS.alpha if hasattr(MODEL_PARAMS, "alpha") else 8.0
-DEFAULT_TAU_S = MODEL_PARAMS.tau_S if hasattr(MODEL_PARAMS, "tau_S") else 0.3
-DEFAULT_TAU_THETA = MODEL_PARAMS.tau_theta if hasattr(MODEL_PARAMS, "tau_theta") else 30.0
 DEFAULT_BETA = 1.2
 
 # Clinical biomarker thresholds
@@ -359,27 +352,17 @@ if HAS_TORCH:
 
 
 class SurpriseIgnitionSystem:
-    """Surprise accumulation and ignition system for APGI"""
+    """Surprise accumulation and ignition on the SSOT v1.2 §10 pipeline at OP-V12.
 
-    def __init__(
-        self,
-        alpha: float = DEFAULT_ALPHA,
-        tau_S: float = DEFAULT_TAU_S,
-        tau_theta: float = DEFAULT_TAU_THETA,
-        eta_theta: float = DEFAULT_ETA_THETA,
-        beta: float = DEFAULT_BETA,
-        theta_0: float = DEFAULT_SURPRISE_THRESHOLD,
-        random_seed: Optional[int] = None,
-    ):
-        # System parameters
-        self.S_t = 0.0  # Current surprise level
-        self.theta_t = theta_0  # Current threshold
-        self.theta_0 = theta_0  # Baseline threshold
-        self.alpha = alpha  # Sigmoid steepness
-        self.tau_S = tau_S  # Surprise time constant
-        self.tau_theta = tau_theta  # Threshold time constant
-        self.eta_theta = eta_theta  # Threshold adaptation rate
-        self.beta = beta  # Somatic bias
+    The inputs are the two channel signals. Precision, the drive, the threshold, the hazard
+    sampler and the reset all come from ``apgi_core.sim_core``; precisions, gains and targets
+    supplied by a caller are not used.
+    """
+
+    def __init__(self, core_params: Optional[Dict[str, float]] = None, random_seed: Optional[int] = None):
+        self.core = SimAccumulator(core_params)
+        self.S_t = self.core.S
+        self.theta_t = self.core.theta
 
         # State tracking
         self.time = 0.0
@@ -389,52 +372,44 @@ class SurpriseIgnitionSystem:
         if random_seed is not None:
             np.random.seed(random_seed)
 
-    def step(self, dt: float, inputs) -> Dict[str, np.ndarray]:
+    def _param(name: str):  # type: ignore[misc]
+        """A core parameter under the attribute name that the GUI and batch runner set."""
+
+        def set_value(self, value) -> None:
+            self.core.params[name] = float(value)
+
+        return property(lambda self: self.core.params[name], set_value)
+
+    alpha = _param("gamma_sig")
+    tau_S = _param("tau_S")
+    tau_theta = _param("tau_theta")
+    eta_theta = _param("eta_theta")
+    theta_0 = _param("theta0")
+    del _param
+
+    def _advance(self, x_e: float, x_i: float, dt: float) -> Tuple[bool, Dict]:
+        """Hold the inputs for ``dt``, sub-stepping so that EQ-STEP-1 is met."""
+        max_step = min(self.tau_S, self.tau_theta) / 10.0
+        n_sub = max(1, int(np.ceil(dt / max_step - 1e-9)))
+        ignited = False
+        for _ in range(n_sub):
+            log = self.core.step(x_e, x_i, dt / n_sub)
+            ignited = ignited or bool(log["B"])
+        self.S_t, self.theta_t = self.core.S, self.core.theta
+        return ignited, log
+
+    def step(self, dt: float, inputs) -> None:
         """Advance the system by one time step
 
         Args:
             dt: Time step size
-            inputs: Dictionary containing input values
-                   Expected keys: 'surprise_input', 'metabolic', 'arousal'
+            inputs: 'surprise_input' is the exteroceptive signal; 'metabolic' times 'arousal'
+                is the interoceptive signal
         """
-        # Map inputs to expected format
-        Pi_e = inputs.get("surprise_input", 0.0)  # Exteroceptive input
-        Pi_i = inputs.get("metabolic", 1.0)  # Interoceptive input
-        eps_e = 1.0  # Exteroceptive precision (assume full)
-        eps_i = inputs.get("arousal", 0.5)  # Interoceptive precision from arousal
-        beta = self.beta  # Use stored somatic bias
-
-        # Compute input drive
-        input_drive = Pi_e * eps_e + beta * Pi_i * eps_i
-
-        # Update surprise
-        dS_dt = -self.S_t / self.tau_S + input_drive
-        self.S_t += dS_dt * dt
-        self.S_t = max(0.0, self.S_t)
-
-        # Update threshold (simplified adaptation)
-        M = inputs.get("M", 1.0)
-        A = inputs.get("A", 0.5)
-        target_theta = self.theta_0 * (M / (A + 0.1))
-        dtheta_dt = (target_theta - self.theta_t) / self.tau_theta
-        self.theta_t += dtheta_dt * dt
-        self.theta_t = np.clip(self.theta_t, 0.0, 5.0)
-
-        # Check ignition
-        ignition_prob = 1.0 / (1.0 + np.exp(-self.alpha * (self.S_t - self.theta_t)))
-        ignition = np.random.random() < hazard_prob(
-            OP_V12["r_max"], ignition_prob, dt
-        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
-
-        # Store ignition state
+        ignition, _ = self._advance(
+            inputs.get("surprise_input", 0.0), inputs.get("metabolic", 1.0) * inputs.get("arousal", 0.5), dt
+        )
         self.ignition_states.append(ignition)
-
-        # Partial reset if ignition occurred
-        if ignition:
-            self.S_t *= DEFAULT_SURPRISE_RESET_FACTOR
-            self.theta_t += 0.5 * self.theta_0  # Refractory period
-
-        # Update time
         self.time += dt
 
     @property
@@ -463,7 +438,7 @@ class SurpriseIgnitionSystem:
         Args:
             duration: Simulation duration in time units
             dt: Time step size
-            input_generator: Function that returns dict with Pi_e, Pi_i, eps_e, eps_i, beta
+            input_generator: Function that returns a dict with the signals eps_e and eps_i
 
         Returns:
             Dictionary containing time series of system variables
@@ -503,58 +478,22 @@ class SurpriseIgnitionSystem:
             t = step * dt
 
             try:
-                # Get inputs
                 inputs = input_generator(t)
-                Pi_e = inputs["Pi_e"]
-                Pi_i = inputs["Pi_i"]
-                eps_e = inputs["eps_e"]
-                eps_i = inputs["eps_i"]
-                beta = inputs["beta"]
-                M = inputs.get("M", 1.0)
-                A = inputs.get("A", 0.5)
+                eps_e, eps_i = float(inputs["eps_e"]), float(inputs["eps_i"])
             except (KeyError, TypeError) as e:
                 raise ValueError(f"input_generator returned invalid data: {e}")
 
-            # Compute input drive with enhanced coupling for transfer entropy
-            input_drive = Pi_e * eps_e + beta * Pi_i * eps_i
+            ignition, log = self._advance(eps_e, eps_i, dt)
 
-            # Add coupling from threshold to surprise (increases TE from theta to S)
-            theta_coupling = 0.3 * (self.theta_t - self.theta_0) * eps_e
-
-            # Update surprise with coupling and noise
-            noise_S = np.random.normal(0, 0.05)  # Add stochastic variance
-            dS_dt = -self.S_t / self.tau_S + input_drive + theta_coupling + noise_S
-            self.S_t += dS_dt * dt
-            self.S_t = max(0.0, self.S_t)
-
-            # Update threshold with coupling from surprise (increases TE from S to theta)
-            target_theta = self.theta_0 * (M / (A + 0.1))
-            s_coupling = 0.2 * self.S_t  # Coupling from surprise to threshold
-            noise_theta = np.random.normal(0, 0.02)  # Add stochastic variance
-            dtheta_dt = (target_theta - self.theta_t) / self.tau_theta + s_coupling + noise_theta
-            self.theta_t += dtheta_dt * dt
-            self.theta_t = np.clip(self.theta_t, 0.0, 5.0)
-
-            # Check ignition
-            ignition_prob = 1.0 / (1.0 + np.exp(-self.alpha * (self.S_t - self.theta_t)))
-            ignition = np.random.random() < hazard_prob(
-                OP_V12["r_max"], ignition_prob, dt
-            )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
-
-            # Store history
+            # Store history (state after the step, precisions the step used)
             history["time"].append(t)
             history["S"].append(self.S_t)
             history["theta"].append(self.theta_t)
             history["B"].append(1.0 if ignition else 0.0)
-            history["Pi_e"].append(float(Pi_e))
-            history["Pi_i"].append(float(Pi_i))
-            history["eps_e"].append(float(eps_e))
-            history["eps_i"].append(float(eps_i))
-
-            if ignition:
-                # Partial reset of surprise and adaptation of threshold
-                self.S_t *= DEFAULT_SURPRISE_RESET_FACTOR
-                self.theta_t += 0.5 * self.theta_0  # Refractory period
+            history["Pi_e"].append(float(log["pi_e_eff"]))
+            history["Pi_i"].append(float(log["pi_i_eff"]))
+            history["eps_e"].append(eps_e)
+            history["eps_i"].append(eps_i)
 
         # Convert to arrays
         for key in history.keys():

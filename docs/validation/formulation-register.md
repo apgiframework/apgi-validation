@@ -44,15 +44,23 @@ equality boundary.
   numbers change. VP outputs are synthetic and carry no registered vote. Results computed
   under the uncentered drive need a versioned rerun before citation (SSOT §10.1).
 
-### Protocol simulation models (not canonical)
+### Protocol simulation models
 
-The synthetic agents and generators in `Validation/` and `Falsification/` keep their own
-accumulators. VP-03 and FP-01/04/05 drive S with unstandardised, uncentered error norms and
-clamp S at zero, which SSOT §7.6 and §10.1 do not adopt. Their output is not an APGI v1.2
-model prediction, carries no registered vote, and needs a versioned rerun on the canonical
-core before citation (SSOT §10.1). Since 2026-12-23 their per-step ignition sampling uses
-EQ-HAZARD-1 at the OP-V12 design r_max and their θ floor is 0. Trial-level Bernoulli draws
-(one per decision window) remain, as SSOT §9.1 allows.
+**On the canonical core** (`apgi_core/sim_core.py`, which runs `reference_v12.core_step` at
+OP-V12): the agents in VP-03, FP-01, FP-04 and FP-05. Each channel signal is the norm of that
+channel's prediction-error vector (FP-04: the generated signal itself). That channel mapping and
+the settings in `sim_core.SIM_SETTINGS` (τ_S = 0.5 s, τ_θ = 20 s, allostatic weights) are
+declared simulation choices, not fitted estimates.
+
+**Signed excess drive only** (own integrator): VP-01, VP-04 and VP-05 use EQ-DRIVE-1 but take
+precision and errors from their generators, without reference standardisation; their β is the
+linear continuous-form weight β_somatic, not the exponential β_SM. VP-05 samples once
+per trial, as SSOT §9.1 allows.
+
+**Not canonical:** the learned architectures in VP-06 and FP-06 keep their own accumulators.
+
+All simulation output is synthetic and carries no registered vote. Results computed before
+2026-12-23 used a different drive or update and need a rerun before citation (SSOT §10.1).
 
 ## SCI-F2 — dynamic threshold and dynamics (APGI-SCI-002)
 

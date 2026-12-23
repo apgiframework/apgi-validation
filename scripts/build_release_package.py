@@ -77,6 +77,7 @@ ANALYSIS_FILES = [
     "apgi_core/engine.py",
     "apgi_core/v12.py",
     "apgi_core/reference_v12.py",
+    "apgi_core/sim_core.py",
     "apgi_core/temporal_hierarchy.py",
     "config/schemas/validation_report.schema.json",
 ]

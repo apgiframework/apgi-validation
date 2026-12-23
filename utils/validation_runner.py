@@ -509,7 +509,7 @@ def validate_fp04_te_computation() -> Dict[str, Any]:
             raise
 
         # Create analyzer with correct constructor parameters
-        apgi_system = SurpriseIgnitionSystem(alpha=8.0, tau_S=0.3)
+        apgi_system = SurpriseIgnitionSystem()
         analyzer = InformationTheoreticAnalysis(apgi_system)
 
         # Generate test data

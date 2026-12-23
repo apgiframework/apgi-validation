@@ -1,6 +1,4 @@
 # Exact pins for this release; generated from requirements.lock (Python 3.11).
-alabaster==1.0.0
-    # via sphinx
 alembic==1.18.5
     # via -r requirements.txt
 annotated-types==0.8.0
@@ -21,8 +19,6 @@ autograd==1.9.1
     #   lifelines
 autograd-gamma==0.5.0
     # via lifelines
-babel==2.18.0
-    # via sphinx
 bandit==1.9.4
     # via -r requirements.txt
 black==26.5.1
@@ -89,8 +85,6 @@ dill==0.4.1
     # via multiprocess
 distlib==0.4.3
     # via virtualenv
-docutils==0.22.4
-    # via sphinx
 etuples==0.3.10
     # via
     #   minikanren
@@ -127,8 +121,6 @@ identify==2.6.19
     # via pre-commit
 idna==3.18
     # via requests
-imagesize==2.0.0
-    # via sphinx
 importlib-metadata==9.0.0
     # via dash
 iniconfig==2.3.0
@@ -145,7 +137,6 @@ jinja2==3.1.6
     # via
     #   flask
     #   mne
-    #   sphinx
     #   torch
 joblib==1.5.3
     # via scikit-learn
@@ -284,7 +275,6 @@ packaging==26.2
     #   pyproject-api
     #   pytest
     #   shap
-    #   sphinx
     #   statsmodels
     #   tox
     #   xarray
@@ -307,7 +297,7 @@ pathspec==1.1.1
     #   mypy
 patsy==1.0.2
     # via statsmodels
-pillow==12.3.0
+pillow==13.0.0
     # via
     #   matplotlib
     #   reportlab
@@ -360,7 +350,6 @@ pygments==2.20.0
     # via
     #   pytest
     #   rich
-    #   sphinx
 pyjwt==2.13.0
     # via -r requirements.txt
 pymc==5.25.1
@@ -428,7 +417,6 @@ requests==2.34.2
     #   dash
     #   pip-audit
     #   pooch
-    #   sphinx
 retrying==1.4.2
     # via dash
 rich==15.0.0
@@ -437,8 +425,6 @@ rich==15.0.0
     #   bandit
     #   pip-audit
     #   pymc
-roman-numerals==4.1.0
-    # via sphinx
 rpds-py==2026.6.3
     # via
     #   jsonschema
@@ -481,26 +467,10 @@ six==1.17.0
     # via python-dateutil
 slicer==0.0.8
     # via shap
-snowballstemmer==3.1.1
-    # via sphinx
 sortedcontainers==2.4.0
     # via
     #   cyclonedx-python-lib
     #   hypothesis
-sphinx==9.0.4
-    # via -r requirements.txt
-sphinxcontrib-applehelp==2.0.0
-    # via sphinx
-sphinxcontrib-devhelp==2.0.0
-    # via sphinx
-sphinxcontrib-htmlhelp==2.1.0
-    # via sphinx
-sphinxcontrib-jsmath==1.0.1
-    # via sphinx
-sphinxcontrib-qthelp==2.0.0
-    # via sphinx
-sphinxcontrib-serializinghtml==2.0.0
-    # via sphinx
 sqlalchemy==2.0.51
     # via
     #   -r requirements.txt

@@ -948,13 +948,7 @@ def run_falsification() -> Dict[str, Any]:
     config = {
         "n_actions": 4,
         "n_trials": 80,
-        "theta_init": 0.5,
-        "alpha": 12.0,  # Tuned: sharper threshold crossing
-        "tau_S": 0.3,
-        "tau_theta": 25.0,  # Tuned: better adaptation dynamics
-        "eta_theta": 0.05,  # Tuned: 5x for measurable adaptation
         "beta": 2.0,  # Tuned: better somatic gain for interoceptive advantage
-        "rho": 0.8,  # Tuned: stronger precision modulation
         "lr_extero": 0.01,
         "lr_intero": 0.01,
         "lr_precision": 0.05,

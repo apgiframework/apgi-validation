@@ -9,8 +9,9 @@ and the single post-ignition reset.
 Channel mapping (simulation choice, not part of the specification): each channel receives one
 number per step, the magnitude of that channel's prediction-error vector.
 
-The operating point is OP-V12. The values in ``SIM_SETTINGS`` are declared simulation settings
-inside the SSOT §6 ranges; they are not fitted estimates.
+The operating point is OP-V12. ``SIM_SETTINGS`` holds declared simulation settings, not fitted
+estimates: tau_S, tau_theta and rho_retain lie in their SSOT §6 ranges; the allostatic, cost and
+value weights are fitted quantities for which the SSOT gives only a sign constraint.
 """
 
 from __future__ import annotations
@@ -43,13 +44,27 @@ class SimAccumulator:
     Args:
         params: overrides of ``OP_V12`` and ``SIM_SETTINGS``.
         intero: False removes the interoceptive channel (exteroceptive-only workspace models).
-        constant_pi_i: True holds Π_rel of the interoceptive channel at 1 (Πⁱ lesion).
+        constant_pi_e, constant_pi_i: True holds that channel's Π_rel at 1 (precision lesions).
+        beta_somatic: linear somatic weight on the interoceptive Π_rel (the SSOT's continuous-form
+            β_somatic, never merged with the exponential β_SM). 1 leaves the pipeline unchanged.
+
+    Set ``ignition_enabled`` to False to ablate the threshold gate: no step ignites.
     """
 
-    def __init__(self, params: dict | None = None, intero: bool = True, constant_pi_i: bool = False):
+    def __init__(
+        self,
+        params: dict | None = None,
+        intero: bool = True,
+        constant_pi_i: bool = False,
+        constant_pi_e: bool = False,
+        beta_somatic: float = 1.0,
+    ):
         self.params = {**OP_V12, **SIM_SETTINGS, **(params or {})}
         self.intero = intero
+        self.constant_pi_e = constant_pi_e
         self.constant_pi_i = constant_pi_i
+        self.ignition_enabled = True
+        self.beta_somatic = beta_somatic
         self.state = core_state(self.params)
         self._pi_sum_e = self._pi_sum_i = 0.0
         self._n = 0
@@ -81,8 +96,11 @@ class SimAccumulator:
         self._pi_sum_i += pi_i
         p["pi_bar_e"] = self._pi_sum_e / self._n
         p["pi_bar_i"] = self._pi_sum_i / self._n
+        if self.constant_pi_e:
+            p["pi_bar_e"] = pi_e
         if self.constant_pi_i:
             p["pi_bar_i"] = pi_i
+        p["pi_bar_i"] /= self.beta_somatic
         if not self.intero:
             x_i, p["pi_bar_i"] = 0.0, _CHANNEL_OFF
         # EQ-PREC-SM-1: Πⁱ_eff = clip(g_NE·Πⁱ·exp(β_SM·M̂)). With γ_NE = 0 the gain g_NE reaches
@@ -90,6 +108,8 @@ class SimAccumulator:
         p["gamma_ne"] = 0.0
         p["g_ne"] = math.exp(beta_sm * min(2.0, max(-2.0, m_hat)))
         draw = float(np.random.random()) if u is None else u
+        if not self.ignition_enabled:
+            draw = 1.0  # the hazard sampler never fires
         self.state, log = core_step(self.state, float(x_e), float(x_i), p, draw)
         log["drive_e"] = log["pi_e_eff"] / p["pi_bar_e"] * (abs(log["z_e"]) - M0)
         log["drive_i"] = log["pi_i_eff"] / p["pi_bar_i"] * (abs(log["z_i_eff"]) - M0)

@@ -130,6 +130,7 @@ except ImportError:
         return wrapper
 
 
+from apgi_core.reference_v12 import drive
 from utils.constants import VISUAL_CONSTANTS
 from utils.statistical_tests import safe_pearsonr
 
@@ -604,30 +605,17 @@ class EvolvableAgent:
         """
         Compute accumulated surprise based on genome architecture
 
-        Full APGI: S_t = Π_e·|ε_e| + β_som·Π_i·|ε_i|
+        EQ-DRIVE-1 (SSOT v1.2): S_t = Π_e·(|z_e| − m₀) + β_som·Π_i·(|z_i| − m₀), signed.
 
-        Without intero_weighting: S_t = Π_e·|ε_e| + |ε_i|
-        Without precision: S_t = |ε_e| + |ε_i|
+        Without precision weighting Π_e = Π_i = 1; without intero weighting β_som = 1.
         """
-
-        # External component
-        if self.genome.has_precision_weighting:
-            extero_component = self.Pi_e * abs(external_signal)
-        else:
-            extero_component = abs(external_signal)
-
-        # Internal component
+        precise = self.genome.has_precision_weighting
+        pi_e = self.Pi_e if precise else 1.0
+        pi_i = self.Pi_i if precise else 1.0
         if self.genome.has_intero_weighting:
-            if self.genome.has_precision_weighting:
-                intero_component = self.genome.beta * self.Pi_i * abs(internal_signal)
-            else:
-                intero_component = self.genome.beta * abs(internal_signal)
-        else:
-            intero_component = abs(internal_signal)
+            pi_i *= self.genome.beta
 
-        S_t = extero_component + intero_component
-
-        return S_t
+        return drive(pi_e, external_signal, pi_i, internal_signal)
 
     def decide(
         self, observation: np.ndarray, external_signal: float, internal_signal: float
