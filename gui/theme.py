@@ -22,33 +22,54 @@ COLORS = {
 }
 
 
-def _resolve_font(candidates: list, fallback: str) -> str:
-    """Return the first available font from candidates, else fallback."""
+# Preferred families, best first, and the Tk named font used when none is installed.
+_FONT_PREFERENCES = {
+    "primary": (["Noto Sans", "Segoe UI", "Helvetica Neue", "Arial"], "TkDefaultFont"),
+    "monospace": (["Noto Sans Mono", "Consolas", "Menlo", "Courier New"], "TkFixedFont"),
+    "academic": (["Noto Serif", "Georgia", "Times New Roman"], "TkTextFont"),
+}
+
+# Starts on Tk's portable named fonts; apply_apgi_theme() swaps in the preferred
+# families once a real root exists. Updated in place, so `from gui.theme import FONTS`
+# sees the resolved names.
+FONTS = {key: fallback for key, (_, fallback) in _FONT_PREFERENCES.items()}
+_fonts_resolved = False
+
+
+def _resolve_font(candidates: list, fallback: str, root=None) -> str:
+    """Return the first installed family among ``candidates``, else ``fallback``.
+
+    Uses ``root``, or tkinter's default root when ``root`` is None, and never creates a
+    Tk root of its own. It used to build and destroy a throwaway ``tk.Tk()`` on every
+    call, three times at import. On macOS (Aqua) Tk keeps a pointer to the first Tcl
+    interpreter of the process for its application menu
+    (``-[TKApplication validateUserInterfaceItem:]``), so once those throwaway roots were
+    garbage-collected the real window crashed with a bus error or illegal instruction
+    the first time macOS validated the menu bar during ``update()``.
+    """
     try:
-        import tkinter as _tk
         import tkinter.font as _tkfont
 
-        _root = _tk.Tk()
-        _root.withdraw()
-        available = set(_tkfont.families())
-        _root.destroy()
-        for name in candidates:
-            if name in available:
-                return name
-    except (tk.TclError, RuntimeError, ImportError) as exc:
+        available = set(_tkfont.families(root))
+    except (tk.TclError, RuntimeError, TypeError) as exc:  # RuntimeError: no root yet
         logger.debug("Font resolution failed: %s", exc)
-    return fallback
+        return fallback
+    return next((name for name in candidates if name in available), fallback)
 
 
-FONTS = {
-    "primary": _resolve_font(["Noto Sans", "Segoe UI", "Helvetica Neue", "Arial"], "TkDefaultFont"),
-    "monospace": _resolve_font(["Noto Sans Mono", "Consolas", "Menlo", "Courier New"], "TkFixedFont"),
-    "academic": _resolve_font(["Noto Serif", "Georgia", "Times New Roman"], "TkTextFont"),
-}
+def _resolve_fonts(root) -> None:
+    """Swap the preferred installed families into FONTS, once, using the caller's root."""
+    global _fonts_resolved
+    if _fonts_resolved:
+        return
+    for key, (candidates, fallback) in _FONT_PREFERENCES.items():
+        FONTS[key] = _resolve_font(candidates, fallback, root)
+    _fonts_resolved = True
 
 
 def apply_apgi_theme(root):
     """Apply unified APGI theme to tkinter application."""
+    _resolve_fonts(root)
     style = ttk.Style()
     style.theme_use("clam")
 
