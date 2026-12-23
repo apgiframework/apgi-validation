@@ -14,6 +14,8 @@ Registered protocols, scientific conformance tests and an independent validation
 
 > A passing validator, test or simulation is evidence about the code, never evidence that APGI describes the brain. The bundled data are synthetic: they cannot confirm or falsify any registered prediction (S4-VAL-11.5).
 
+![The APGI prediction registry (OSF_GUI.py): the eight empirical protocols, with EP-1 Cardiac-EEG Interoceptive Gating selected](docs/images/prediction-registry.webp)
+
 ## What this repository does
 
 A computational framework for validating and falsifying Active Inference and Predictive Processing models through systematic experimentation.
@@ -41,93 +43,45 @@ State as of 2026-12-23, for APGI v1.2.
 
 ## Quickstart
 
-### Installation
+Python 3.11 or 3.12.
 
-First, clone this repository to your local machine:
+**1. Install.** `requirements.txt` includes the protocol stack (torch, PyMC, MNE).
 
 ```bash
 git clone https://github.com/apgiframework/apgi-validation.git
 cd apgi-validation
-```
-
-We recommend creating a virtual environment for this project:
-
-```bash
 python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-Install the required Python packages. `requirements.txt` includes `requirements-protocols.txt`, so this single command installs everything:
-
-```bash
+source venv/bin/activate  # Windows: venv\Scripts\activate
 python3 -m pip install -r requirements.txt
 ```
 
-To install only the core CLI and GUIs, without the heavier protocol stack (torch, PyMC, MNE):
+For a lighter install, use `python3 -m pip install .` (core CLI and GUIs). For development, use `python3 -m pip install -e '.[protocols,dev]'`. An installed package provides `apgi-cli`, equivalent to `python3 main.py`.
 
-```bash
-python3 -m pip install .
-```
-
-Or as an editable install with the protocol extras and dev tooling:
-
-```bash
-python3 -m pip install -e '.[protocols,dev]'
-```
-
-The installed package also provides the `apgi-cli` command, equivalent to `python3 main.py`.
-
-### Required Environment Variables
-
-Copy the template and generate a master key:
+**2. Create a master key.**
 
 ```bash
 cp .env.example .env
-```
-
-```bash
 python3 -c "from cryptography.fernet import Fernet; print('APGI_MASTER_KEY=' + Fernet.generate_key().decode())" >> .env
 ```
 
-`APGI_MASTER_KEY` is the only key you must supply. It encrypts the pickle, backup-HMAC and JWT keys, each of which is minted automatically into `.keys/` on first run. Keep it safe: if it is lost, existing key files cannot be decrypted, and the framework will refuse to start rather than silently replacing them. Recover by restoring the key, or by rotating, which mints new keys and invalidates artefacts signed under the old ones:
+`APGI_MASTER_KEY` is the only key you supply; it encrypts the other keys, which are minted into `.keys/` on first run. Keep it safe: without it the framework refuses to start. Restore it, or rotate, which invalidates artefacts signed under the old keys:
 
 ```bash
 python3 -c "from utils.key_rotation_manager import get_key_rotation_manager; print(get_key_rotation_manager().force_rotation())"
 ```
 
-For development and CI you can skip the master key entirely by allowing an ephemeral one — never do this in production (it is refused when `APGI_ENV=production`):
+For development and CI only, `export APGI_ALLOW_EPHEMERAL_MASTER_KEY=1` replaces the master key (refused when `APGI_ENV=production`). Authentication is on by default: GUIs require `--token`, or set `APGI_ENFORCE_AUTH=0` for a 24-hour local development token.
+
+**3. Run.**
 
 ```bash
-export APGI_ALLOW_EPHEMERAL_MASTER_KEY=1
-```
-
-Authentication is enforced by default. GUIs require `--token`; for local single-user work, set `APGI_ENFORCE_AUTH=0` to get an auto-generated 24-hour development token.
-
-### Quick Start
-
-Run the CLI to see available commands:
-
-```bash
-python3 main.py --help
-```
-
-Run a formal model simulation (the SSOT v1.2 minimal core at the OP-V12 design point) with default parameters:
-
-```bash
-python3 main.py formal-model --plot
-```
-
-Run with custom parameters. Output files must be `.csv` or `.json` and live under `results/`:
-
-```bash
+python3 main.py --help                 # all commands
+python3 main.py formal-model --plot    # SSOT v1.2 minimal core at OP-V12
 python3 main.py formal-model --simulation-steps 500 --dt 0.01 --output-file results/results.csv
+make protocols-check                   # validate the registered protocols
 ```
 
-Validate the registered protocols:
-
-```bash
-make protocols-check   # python3 scripts/validate_protocols.py
-```
+Output files must be `.csv` or `.json` and live under `results/`.
 
 ## Data Availability
 
@@ -440,6 +394,7 @@ Additional documentation is available in `docs/`:
 
 - **[apgi-framework](https://github.com/apgiframework/apgi-framework):** the companion code for the four APGI papers, including their figure and simulation scripts (tag `v1.1.0`).
 - **[apgi-implementation](https://github.com/apgiframework/apgi-implementation):** the reference implementation of the v1.2 core.
+- **[apgi-hardware](https://github.com/apgiframework/apgi-hardware):** the v1.2 core on an Arduino UNO Q, with hardware-in-the-loop apps and a verification bench; its recordings replay offline through identical code.
 - **[apgi-lean](https://github.com/apgiframework/apgi-lean):** the registry, the Lean proofs and the verification routines. This repository pins its golden vectors in `.apgi-spec.lock`, and apgi-lean cross-checks this repository's `apgi_core` package at a pinned commit. Conformance tests TC-01, 02, 03, 11, 12, 17, 22 and 23 are checked there, not here.
 - **[apgi-research](https://github.com/apgiframework/apgi-research):** the desktop platform for paradigm simulations and human-supervised parameter tuning. It still ships protocol specification 1.1.0; this repository carries the 1.2.0 bundle.
 - **apgi-validation (this repository):** the application layer. It holds the registered protocol bundle, the canonical core, the validation and falsification protocols, and the K-gate pipeline. Comparing analysis code with the pre-registration (TC-25, TC-26) belongs here.
