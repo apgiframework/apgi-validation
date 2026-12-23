@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased] — SSOT v1.2 conformance (2026-12-23)
+
+### Changed
+Simulated numbers from the items below differ from earlier runs.
+- **Hazard sampling.** The per-step state machines in VP-03 and FP-01/04/05 drew Bernoulli(Bₜ)
+  every step, which depends on dt (SSOT §10.1). They now use EQ-HAZARD-1 with the OP-V12 r_max.
+- **r_max default** is 10 s⁻¹ (OP-V12 design value) in `APGIParameters` (full model) and the
+  `equations` parameters; the former 100 s⁻¹ placeholder may not back a model prediction (§9.3).
+- **θ floor 0** in `HierarchicalProcessor`, the Turing machine, VP-03, FP-01 and FP-04 (§8.2).
+- Release records name the framework tag `v1.2` and drop the Amendment 2 DOI step (§32).
+
+### Fixed
+- FP-05 `EvolvableAgent.conscious_access` drew a new random event on every read; it now returns the
+  event sampled by the last `step()`.
+- macOS GUI crash (bus error in `update()`): font resolution no longer creates throwaway Tk
+  roots, and the GUI tests keep their interpreters alive.
+
 ## [Unreleased] — SSOT v1.2 verification fixes (2026-12-05)
 
 ### Fixed

@@ -44,6 +44,16 @@ equality boundary.
   numbers change. VP outputs are synthetic and carry no registered vote. Results computed
   under the uncentered drive need a versioned rerun before citation (SSOT §10.1).
 
+### Protocol simulation models (not canonical)
+
+The synthetic agents and generators in `Validation/` and `Falsification/` keep their own
+accumulators. VP-03 and FP-01/04/05 drive S with unstandardised, uncentered error norms and
+clamp S at zero, which SSOT §7.6 and §10.1 do not adopt. Their output is not an APGI v1.2
+model prediction, carries no registered vote, and needs a versioned rerun on the canonical
+core before citation (SSOT §10.1). Since 2026-12-23 their per-step ignition sampling uses
+EQ-HAZARD-1 at the OP-V12 design r_max and their θ floor is 0. Trial-level Bernoulli draws
+(one per decision window) remain, as SSOT §9.1 allows.
+
 ## SCI-F2 — dynamic threshold and dynamics (APGI-SCI-002)
 
 θₜ is dynamically regulated in every entry point; none presents it as a fixed

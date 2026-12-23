@@ -878,7 +878,7 @@ class APGIParameters:
 
     # ========== RESET DYNAMICS ==========
     rho: float = 0.7  # Reset fraction (Range: 0.3-0.9)
-    r_max: float = 100.0  # Maximal ignition rate (1/s) of the hazard (Math Spec Eq. 35); placeholder until fitted
+    r_max: float = 10.0  # Maximal ignition rate (1/s), Math Spec Eq. 35; OP-V12 design value (SSOT §9.3)
 
     # ========== NOISE STRENGTHS ==========
     sigma_S: float = 0.05  # Surprise noise
@@ -2843,7 +2843,7 @@ class EnhancedSurpriseIgnitionSystem:
 
         # Ignition event through the dt-invariant hazard 1 − exp(−r_max·Bₜ·dt)
         # (Math Spec Eq. 35; PV-HAZARD), with Bₜ = P_ignition the logistic propensity.
-        r_max = getattr(self.params, "r_max", 100.0)
+        r_max = getattr(self.params, "r_max", 10.0)
         p_event = -np.expm1(-r_max * P_ignition * dt)
         B_new = 1 if self.rng.random() < p_event else 0
 

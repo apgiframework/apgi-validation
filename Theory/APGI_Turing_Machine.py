@@ -733,7 +733,7 @@ class APGITuringMachine:
         current_theta_target = self.compute_dynamic_threshold()
         dTheta = ((current_theta_target - self.state.theta_continuous) / self.params.tau_theta) * dt
         dTheta += self.params.sigma_theta * xi_theta
-        self.state.theta_continuous = max(0.1, self.state.theta_continuous + dTheta)
+        self.state.theta_continuous = max(0.0, self.state.theta_continuous + dTheta)
 
     # =========================================================================
     # MAIN STEP FUNCTION

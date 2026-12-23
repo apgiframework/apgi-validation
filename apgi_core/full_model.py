@@ -82,8 +82,8 @@ class APGIParameters:
 
     # Maximal ignition rate r_max (1/s) of the dt-invariant hazard
     # P(I=1) = 1 − exp(−r_max·Bₜ·dt) (Math Spec Eq. 35; PV-HAZARD). Fitted per study;
-    # 100 /s = 1/dt₀ is a placeholder, as in apgi-implementation.
-    r_max: float = 100.0
+    # 10 /s is the OP-V12 design value (SSOT §9.3, B-13), not a fitted estimate.
+    r_max: float = 10.0
 
     def __post_init__(self):
         """Validate parameter constraints."""

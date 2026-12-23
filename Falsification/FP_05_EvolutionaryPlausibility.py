@@ -166,6 +166,7 @@ import numpy as np
 import scipy.stats as stats
 
 # Import spectral band constants from centralized location
+from apgi_core.reference_v12 import OP_V12, hazard_prob
 from utils.constants import EEG_GAMMA_BAND_HZ, EEG_THETA_BAND_HZ, VISUAL_CONSTANTS
 from utils.statistical_tests import safe_ttest_1samp
 
@@ -584,7 +585,9 @@ class EvolvableAgent:
         # Check ignition
         if self.has_threshold:
             ignition_prob = self._stable_sigmoid(self.alpha * (self.surprise - self.threshold))
-            self._conscious_access = np.random.random() < ignition_prob
+            self._conscious_access = np.random.random() < hazard_prob(
+                OP_V12["r_max"], ignition_prob, dt
+            )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
         else:
             self._conscious_access = True  # Always conscious
 
@@ -636,12 +639,8 @@ class EvolvableAgent:
 
     @property
     def conscious_access(self) -> bool:
-        """Get conscious access state"""
-        if self.has_threshold:
-            ignition_prob = self._stable_sigmoid(self.alpha * (self.surprise - self.threshold))
-            return np.random.random() < ignition_prob
-        else:
-            return True  # Always conscious when no threshold
+        """The event sampled by the last step(); an agent without a threshold is always conscious."""
+        return self._conscious_access if self.has_threshold else True
 
     @conscious_access.setter
     def conscious_access(self, value: bool):

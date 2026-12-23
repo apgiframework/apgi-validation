@@ -64,6 +64,7 @@ except Exception:
     _PROTOCOL_SPEC_FP04 = None
 
 # Import constants from centralized location
+from apgi_core.reference_v12 import OP_V12, hazard_prob
 from utils.constants import (  # HIGH-02: Import from constants, VISUAL_CONSTANTS
     F4_CRITICAL_SLOWING_MIN_RATIO,
     F4_CRITICAL_SLOWING_P_VALUE,
@@ -417,11 +418,13 @@ class SurpriseIgnitionSystem:
         target_theta = self.theta_0 * (M / (A + 0.1))
         dtheta_dt = (target_theta - self.theta_t) / self.tau_theta
         self.theta_t += dtheta_dt * dt
-        self.theta_t = np.clip(self.theta_t, 0.1, 5.0)
+        self.theta_t = np.clip(self.theta_t, 0.0, 5.0)
 
         # Check ignition
         ignition_prob = 1.0 / (1.0 + np.exp(-self.alpha * (self.S_t - self.theta_t)))
-        ignition = np.random.random() < ignition_prob
+        ignition = np.random.random() < hazard_prob(
+            OP_V12["r_max"], ignition_prob, dt
+        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
 
         # Store ignition state
         self.ignition_states.append(ignition)
@@ -530,11 +533,13 @@ class SurpriseIgnitionSystem:
             noise_theta = np.random.normal(0, 0.02)  # Add stochastic variance
             dtheta_dt = (target_theta - self.theta_t) / self.tau_theta + s_coupling + noise_theta
             self.theta_t += dtheta_dt * dt
-            self.theta_t = np.clip(self.theta_t, 0.1, 5.0)
+            self.theta_t = np.clip(self.theta_t, 0.0, 5.0)
 
             # Check ignition
             ignition_prob = 1.0 / (1.0 + np.exp(-self.alpha * (self.S_t - self.theta_t)))
-            ignition = np.random.random() < ignition_prob
+            ignition = np.random.random() < hazard_prob(
+                OP_V12["r_max"], ignition_prob, dt
+            )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
 
             # Store history
             history["time"].append(t)

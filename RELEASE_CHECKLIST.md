@@ -1,6 +1,6 @@
 # APGI v1.2 Release Checklist — apgi-validation
 
-**Last updated**: 2026-12-17
+**Last updated**: 2026-12-23
 **Governing record**: APGI Single Source of Truth v1.2 (2026-12-09), §24 (conformance tests),
 §30 (blockers), §31 (acceptance criteria)
 **Status**: canonical core conforms; CI green is required on the commit to be tagged; external
@@ -45,9 +45,10 @@ protocol bundle (1.2.0); see `docs/validation/release-procedure.md` §1.
 
 ## 3. External gates (SSOT §30.1, §32)
 
-- [ ] **B-11** — release tag `v1.2.0` and version DOI 10.5281/zenodo.25024109 (the tag closes it)
-- [ ] **B-14** — OSF Amendment 2 filed 2026-12-09; record its DOI with `set_amendment_doi.py`,
-      which marks the bundle's filing as verified and regenerates MANIFEST.json and VALIDATION.json
+- [ ] **B-11** — release tag `v1.2` and version DOI 10.5281/zenodo.25024109 (the tag closes it)
+- [ ] **B-14** — OSF Amendment 2 filed 2026-12-09 as an update to osf.io/yk29g; no separate
+      amendment DOI exists (SSOT §32). Closes when the verified filing record and its digest are
+      entered in the release manifest. The bundle records the filing as pending until then
 - [ ] **B-16** — corpus re-pin at release (`release_repin.py`, apgi-lean)
 - [ ] **B-07**, **B-17** — waived by the author for v1.2 (2026-12-09); not performed. No statement
       in this repository is an independent review.

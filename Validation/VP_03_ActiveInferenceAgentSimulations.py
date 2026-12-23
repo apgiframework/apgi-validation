@@ -70,6 +70,7 @@ project_root = Path(__file__).parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
+from apgi_core.reference_v12 import OP_V12, hazard_prob
 from utils.constants import DIM_CONSTANTS, LEVEL_TIMESCALES, VISUAL_CONSTANTS
 
 # Import falsification thresholds
@@ -746,13 +747,15 @@ class APGIActiveInferenceAgent(AgentInterface):
         if not np.isfinite(dtheta_dt):
             dtheta_dt = 0
         self.theta_t += dtheta_dt * dt
-        self.theta_t = np.clip(self.theta_t, 0.1, 2.0)
+        self.theta_t = np.clip(self.theta_t, 0.0, 2.0)
 
         # 5. Ignition check
         z = self.alpha * (self.S_t - self.theta_t)
         z = np.clip(z, -500, 500)  # Prevent exp() overflow/underflow
         P_ignition = 1.0 / (1.0 + np.exp(-z))
-        self.conscious_access = np.random.random() < P_ignition
+        self.conscious_access = np.random.random() < hazard_prob(
+            OP_V12["r_max"], P_ignition, dt
+        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
 
         if self.conscious_access:
             # Broadcast to workspace
@@ -1064,7 +1067,9 @@ class GWTOnlyAgent(AgentInterface):
         z = self.alpha * (self.S_t - self.theta_t)
         z = np.clip(z, -500, 500)  # Prevent exp() overflow/underflow
         P_ignition = 1.0 / (1.0 + np.exp(-z))
-        self.conscious_access = np.random.random() < P_ignition
+        self.conscious_access = np.random.random() < hazard_prob(
+            OP_V12["r_max"], P_ignition, dt
+        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
 
         if self.conscious_access:
             self.ignition_history.append({"time": self.time, "S_t": self.S_t})
@@ -4692,7 +4697,8 @@ class APGIValidationProtocol3:
         # 3. Parallel Ignition Logic (sigmoid-gated)
         z = self.alpha * (self.S_t - self.theta_t)
         p_ignition = torch.sigmoid(z)
-        ignited = torch.rand(self.batch_size, device=self.device) < p_ignition
+        # EQ-HAZARD-1 on tensors (SSOT §9.1)
+        ignited = torch.rand(self.batch_size, device=self.device) < -torch.expm1(-OP_V12["r_max"] * p_ignition * dt)
 
         return ignited, p_ignition
 
@@ -4971,7 +4977,8 @@ class BatchedAPGIActiveInferenceAgent(nn.Module):
         # 3. Parallel ignition check
         z = self.alpha * (self.S_t - self.theta_t)
         P_ignition = torch.sigmoid(z)
-        ignition = torch.rand(self.batch_size) < P_ignition
+        # EQ-HAZARD-1 on tensors (SSOT §9.1)
+        ignition = torch.rand(self.batch_size) < -torch.expm1(-OP_V12["r_max"] * P_ignition * dt)
 
         # 4. Action selection (Simplified for batch)
         # In a real implementation, we'd use a batched policy network

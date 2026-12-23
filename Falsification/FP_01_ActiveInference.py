@@ -65,6 +65,7 @@ from scipy import stats
 from scipy.optimize import curve_fit
 from scipy.stats import binomtest
 
+from apgi_core.reference_v12 import OP_V12, hazard_prob
 from utils.constants import LEVEL_TIMESCALES
 
 try:
@@ -1393,14 +1394,16 @@ class APGIActiveInferenceAgent:
         if not np.isfinite(dtheta_dt):
             dtheta_dt = 0
         self.theta_t += dtheta_dt * dt
-        self.theta_t = np.clip(self.theta_t, 0.1, 2.0)
+        self.theta_t = np.clip(self.theta_t, 0.0, 2.0)
 
         # =====================
         # 6. IGNITION CHECK
         # =====================
 
         P_ignition = self._stable_sigmoid(self.S_t - self.theta_t, self.alpha)
-        self.conscious_access = np.random.random() < P_ignition
+        self.conscious_access = np.random.random() < hazard_prob(
+            OP_V12["r_max"], P_ignition, dt
+        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
 
         if self.conscious_access:
             # IGNITION OCCURRED
@@ -1885,7 +1888,9 @@ class GWTOnlyAgent:
 
         # Check ignition (fixed threshold, no adaptation)
         P_ignition = self._stable_sigmoid(self.S_t - self.theta_t, self.alpha)
-        self.conscious_access = np.random.random() < P_ignition
+        self.conscious_access = np.random.random() < hazard_prob(
+            OP_V12["r_max"], P_ignition, dt
+        )  # EQ-HAZARD-1: dt-invariant (SSOT §9.1, §10.1)
 
         if self.conscious_access:
             # Broadcast to workspace (without somatic markers)

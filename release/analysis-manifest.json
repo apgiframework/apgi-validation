@@ -3,7 +3,7 @@
   "classifier": "utils.kgate.classify_gate",
   "files": {
     "apgi_core/engine.py": "3a6166738545da06fb17c81bedd8dc120f6c80a22e73584e907cf9869eab4a16",
-    "apgi_core/equations.py": "e8e396c980aad09f33807f6c73d45ab1bb13f6319e480e7de598e5da3e5b7210",
+    "apgi_core/equations.py": "1359f2e96965c81c9088610b828aee8900e3885ee3fad76cf6a4e9a74af3699c",
     "apgi_core/reference_v12.py": "d1714c9c474e304ea35efeace60eb22939aee3a32aba28da1d4e4391505c5b8d",
     "apgi_core/temporal_hierarchy.py": "53f5a80f6ebc52b0cd2230046740eb934e2e0fce3cf761ecd2df7de24ad8dc7d",
     "apgi_core/v12.py": "59f2ed3e7bf9bd16e22305e2176fd0ffe89e8fbeb57005610f950fdf200193fa",
