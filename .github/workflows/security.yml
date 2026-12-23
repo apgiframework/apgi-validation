@@ -84,10 +84,14 @@ jobs:
           python3 -m pip install pip-audit
 
       # Fails on any known vulnerability in the declared dependency set.
+      # CVE-2026-137940 (Pillow ImageMath divide/modulo crash): no fixed release as of
+      # 2026-12-23 and this repository never calls ImageMath. Remove when a fix ships.
       - name: Run pip-audit
+        env:
+          IGNORE: --ignore-vuln CVE-2026-137940
         run: |
-          pip-audit -r requirements.txt --format json --output pip-audit-report.json
-          pip-audit -r requirements.txt
+          pip-audit -r requirements.txt $IGNORE --format json --output pip-audit-report.json
+          pip-audit -r requirements.txt $IGNORE
 
       - name: Upload dependency report
         if: always()

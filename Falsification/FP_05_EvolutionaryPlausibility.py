@@ -166,6 +166,7 @@ import numpy as np
 import scipy.stats as stats
 
 # Import spectral band constants from centralized location
+from apgi_core.sim_core import SimAccumulator
 from utils.constants import EEG_GAMMA_BAND_HZ, EEG_THETA_BAND_HZ, VISUAL_CONSTANTS
 from utils.statistical_tests import safe_ttest_1samp
 
@@ -547,17 +548,20 @@ class EvolvableAgent:
         if self.has_somatic_markers:
             self.somatic_weights = np.random.normal(0, 0.1, (action_dim, state_dim))
 
-        # Precision weights (initialized once)
+        # Precision weights (read-outs of the core's estimates)
         self.Pi_e = 1.0
         self.Pi_i = 1.0
 
-    def _stable_sigmoid(self, z: float) -> float:
-        """Numerically stable sigmoid function."""
-        if z >= 0:
-            return 1.0 / (1.0 + np.exp(-z))
-        else:
-            z_exp = np.exp(z)
-            return z_exp / (1.0 + z_exp)
+        # SSOT v1.2 §10 pipeline. The genome's theta_0, alpha and beta are θ₀, γ_sig and the linear
+        # somatic weight β_somatic, each held inside its SSOT §6 range. The genome's tau_theta and
+        # Pi_e_lr have no canonical counterpart.
+        weighted = self.has_precision_weighting and self.has_intero_weighting
+        self.core = SimAccumulator(
+            {"theta0": float(np.clip(self.theta_0, 0.25, 0.85)), "gamma_sig": float(np.clip(self.alpha, 2.0, 7.5))},
+            constant_pi_e=not self.has_precision_weighting,
+            constant_pi_i=not weighted,
+            beta_somatic=float(np.clip(self.beta, 0.5, 2.5)) if self.has_intero_weighting else 1.0,
+        )
 
     def step(self, observation: Dict, dt: float = 0.05) -> int:
         """Execute one step"""
@@ -570,23 +574,11 @@ class EvolvableAgent:
         eps_e = np.linalg.norm(extero)
         eps_i = np.linalg.norm(intero)
 
-        # Weight prediction errors (computed for potential future use - intentionally unused)
-        if self.has_intero_weighting:
-            _ = self.Pi_e * eps_e  # weighted exteroceptive error (reserved)
-            _ = self.beta * self.Pi_i * eps_i  # weighted interoceptive error (reserved)
-        # Note: Weighted errors reserved for future precision-weighted updates
-
-        # Update surprise using paper Eq. 1: dS = (dt/tau_S)*(-S + Pi_e*|eps_e| + beta*Pi_i*|eps_i|)
-        # This implements the allostatic time constant tau_S from the paper with absolute prediction errors
-        dS = (dt / self.tau_theta) * (-self.surprise + self.Pi_e * abs(eps_e) + self.beta * self.Pi_i * abs(eps_i))
-        self.surprise = np.clip(self.surprise + dS, 0.0, 10.0)
-
-        # Check ignition
-        if self.has_threshold:
-            ignition_prob = self._stable_sigmoid(self.alpha * (self.surprise - self.threshold))
-            self._conscious_access = np.random.random() < ignition_prob
-        else:
-            self._conscious_access = True  # Always conscious
+        # SSOT §10
+        log = self.core.step(float(eps_e), float(eps_i), dt)
+        self.surprise, self.Pi_e, self.Pi_i = self.core.S, log["pi_e_eff"], log["pi_i_eff"]
+        # An agent without a threshold is always conscious
+        self._conscious_access = bool(log["B"]) if self.has_threshold else True
 
         # Compute action probabilities
         logits = self.policy_weights @ state
@@ -607,13 +599,6 @@ class EvolvableAgent:
         if reward > 0:
             # Reinforce last action (simplified)
             pass
-
-        # Update precision if enabled
-        if self.has_precision_weighting:
-            # Simple precision adaptation based on interoceptive cost
-            adjustment = self.pi_lr * (1.0 - intero_cost)
-            self.Pi_e = 0.99 * self.Pi_e + 0.01 * adjustment
-            self.Pi_i = 0.99 * self.Pi_i + 0.01 * adjustment
 
     def get_action(self, state: np.ndarray) -> int:
         """Get action from state using policy network"""
@@ -636,12 +621,8 @@ class EvolvableAgent:
 
     @property
     def conscious_access(self) -> bool:
-        """Get conscious access state"""
-        if self.has_threshold:
-            ignition_prob = self._stable_sigmoid(self.alpha * (self.surprise - self.threshold))
-            return np.random.random() < ignition_prob
-        else:
-            return True  # Always conscious when no threshold
+        """The event sampled by the last step(); an agent without a threshold is always conscious."""
+        return self._conscious_access if self.has_threshold else True
 
     @conscious_access.setter
     def conscious_access(self, value: bool):
@@ -710,6 +691,11 @@ class GWTAgent(EvolvableAgent):
         self.pi_lr = genome.get("Pi_e_lr", 0.01) if self.has_precision_weighting else 0.0
         self.surprise = 0.0
         self.threshold = 0.0  # No threshold for GWT
+        self.core = SimAccumulator(
+            {"eta_theta": 0.0, "delta_reset": 0.0},
+            intero=False,
+            constant_pi_e=not self.has_precision_weighting,
+        )
         self._conscious_access = False
 
         # GWT-specific: workspace content and broadcast mechanism
@@ -717,14 +703,6 @@ class GWTAgent(EvolvableAgent):
         self.workspace_active = False
         self.broadcast_history: List[np.ndarray] = []  # Track what gets broadcast
         self.salience_weights = np.ones(state_dim)  # Competition weights
-
-    def _stable_sigmoid(self, z: float) -> float:
-        """Numerically stable sigmoid function."""
-        if z >= 0:
-            return 1.0 / (1.0 + np.exp(-z))
-        else:
-            z_exp = np.exp(z)
-            return z_exp / (1.0 + z_exp)
 
     def _compute_salience(self, state: np.ndarray) -> float:
         """
@@ -767,11 +745,10 @@ class GWTAgent(EvolvableAgent):
 
         # Compute prediction errors
         eps_e = np.linalg.norm(extero)
-        eps_i = np.linalg.norm(intero)
 
-        # Update surprise using paper Eq. 1
-        dS = (dt / self.tau_theta) * (-self.surprise + self.Pi_e * abs(eps_e) + self.beta * self.Pi_i * abs(eps_i))
-        self.surprise = np.clip(self.surprise + dS, 0.0, 10.0)
+        # Surprise from the exteroceptive channel on the SSOT §10 accumulator
+        log = self.core.step(float(eps_e), 0.0, dt)
+        self.surprise, self.Pi_e = self.core.S, log["pi_e_eff"]
 
         # GWT broadcast mechanism: check novelty criterion (no threshold gating)
         meets_novelty = self._check_novelty_criterion(state)
@@ -809,12 +786,6 @@ class GWTAgent(EvolvableAgent):
         """Process outcome"""
         if reward > 0:
             pass
-
-        # Update precision if enabled
-        if self.has_precision_weighting:
-            adjustment = self.pi_lr * (1.0 - interoceptive_cost)
-            self.Pi_e = 0.99 * self.Pi_e + 0.01 * adjustment
-            self.Pi_i = 0.99 * self.Pi_i + 0.01 * adjustment
 
     def get_action(self, state: np.ndarray) -> int:
         """Get action from state using policy network"""

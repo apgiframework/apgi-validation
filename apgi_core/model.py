@@ -496,7 +496,7 @@ class HierarchicalProcessor:
         # Update threshold dynamics
         dtheta = (0.5 - level.theta) / 30.0 - 0.01 * level.S
         level.theta += dt * dtheta
-        level.theta = max(0.1, min(5.0, level.theta))
+        level.theta = max(0.0, min(5.0, level.theta))  # θ_floor = 0 (SSOT §8.2); 5.0 is a numerical guard
 
         return level
 

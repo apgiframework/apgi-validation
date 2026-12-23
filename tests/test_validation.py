@@ -488,7 +488,7 @@ def test_apgi_dynamical_system_simulate_surprise_accumulation():
     assert len(theta_trajectory) == expected_length  # nosec B101
 
     # Verify reasonable value ranges
-    assert all(s >= 0 for s in S_trajectory)  # nosec B101  # Surprise should be non-negative
+    assert all(np.isfinite(s) for s in S_trajectory)  # nosec B101  # S is signed (SSOT v1.2 EQ-DRIVE-1)
     assert all(0 <= b <= 1 for b in B_trajectory)  # nosec B101  # Ignition probability in [0,1]
 
 
@@ -693,7 +693,7 @@ def test_validation_protocol_4_apgi_dynamical_system():
     assert len(results["B"]) == expected_length  # nosec B101
 
     # Verify reasonable value ranges
-    assert all(s >= 0 for s in results["S"])  # Surprise should be non-negative  # nosec B101
+    assert all(np.isfinite(s) for s in results["S"])  # nosec B101  # S is signed (SSOT v1.2 EQ-DRIVE-1)
     assert all(0 <= b <= 1 for b in results["B"])  # Ignition probability in [0,1]  # nosec B101
 
 

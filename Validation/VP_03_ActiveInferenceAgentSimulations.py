@@ -70,6 +70,8 @@ project_root = Path(__file__).parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
+from apgi_core.reference_v12 import OP_V12
+from apgi_core.sim_core import SimAccumulator
 from utils.constants import DIM_CONSTANTS, LEVEL_TIMESCALES, VISUAL_CONSTANTS
 
 # Import falsification thresholds
@@ -670,7 +672,8 @@ class APGIActiveInferenceAgent(AgentInterface):
         self.beta = config.get(
             "beta", APGI.beta_somatic  # HIGH-06: Use APGI settings
         )  # Calibrated: Stronger somatic bias for IGT dominance
-        self.lr_precision = config.get("lr_precision", APGI.lr_precision)  # HIGH-06: Use APGIConfig
+        # β_SM of EQ-PREC-SM-1 (waking range [0.3, 0.8]); self.beta above weights cost in the value signal only.
+        self.beta_sm = config.get("beta_sm", 0.5)
 
         # Somatic markers
         self.somatic_markers = SomaticMarkerNetwork(
@@ -679,14 +682,11 @@ class APGIActiveInferenceAgent(AgentInterface):
             learning_rate=config.get("lr_somatic", APGI.lr_somatic),  # HIGH-06: Use APGIConfig
         )
 
-        # Ignition
-        self.S_t = 0.0
-        self.theta_t = config.get("theta_init", APGI.theta_init)  # HIGH-06: Use APGIConfig
-        self.theta_0 = config.get("theta_baseline", APGI.theta_baseline)  # HIGH-06: Use APGIConfig
-        self.alpha = config.get("alpha", APGI.alpha_ignition)  # HIGH-06: Use APGIConfig
-        self.tau_S = config.get("tau_S", APGI.tau_S)  # HIGH-06: Use APGI settings
-        self.tau_theta = config.get("tau_theta", APGI.tau_theta)  # HIGH-06: Use APGIConfig
-        self.eta_theta = config.get("eta_theta", APGI.eta_theta)  # HIGH-06: Use APGIConfig
+        # Accumulation, threshold, ignition and reset: SSOT v1.2 §10 at OP-V12
+        self.core = SimAccumulator(config.get("core_params"))
+        self.S_t = self.core.S
+        self.theta_t = self.core.theta
+        self.last_ignition_occurred = False
 
         # Global workspace
         self.workspace_content: Optional[Dict[str, Any]] = None
@@ -709,10 +709,6 @@ class APGIActiveInferenceAgent(AgentInterface):
         self.last_policy_entropy: float = 1.0
         self.last_obs: Optional[Dict] = None
 
-        # Buffers for precision learning
-        self._eps_e_buffer: deque[float] = deque(maxlen=50)
-        self._eps_i_buffer: deque[float] = deque(maxlen=50)
-
     def step(self, observation: Dict, dt: float = 0.05) -> Tuple[int, np.ndarray]:
         """Execute one agent step"""
         self.last_obs = observation
@@ -726,33 +722,19 @@ class APGIActiveInferenceAgent(AgentInterface):
         intero_actual = torch.FloatTensor(observation["intero"])
         eps_i = intero_actual - intero_pred
 
-        # 2. Update precision
-        self._update_precision(eps_e, eps_i)
-
-        # 3. Surprise accumulation
-        input_drive = self.Pi_e * torch.norm(eps_e).item() + self.beta * self.Pi_i * torch.norm(eps_i).item()
-
-        dS_dt = -self.S_t / self.tau_S + input_drive
-        self.S_t += dS_dt * dt
-        self.S_t = max(0.0, self.S_t)
-
-        # 4. Threshold adaptation
-        self.metabolic_cost = self._compute_metabolic_cost()
-        self.information_value = self._compute_information_value()
-
-        dtheta_dt = (self.theta_0 - self.theta_t) / self.tau_theta + self.eta_theta * (
-            self.metabolic_cost - self.information_value
+        # 2-5. Canonical pipeline (SSOT §10). Each channel signal is the norm of its error vector.
+        context = np.concatenate([self.extero_model.get_level("context"), self.intero_model.get_level("homeostatic")])
+        log = self.core.step(
+            torch.norm(eps_e).item(),
+            torch.norm(eps_i).item(),
+            dt,
+            m_hat=self._somatic_estimate(context),
+            beta_sm=self.beta_sm,
         )
-        if not np.isfinite(dtheta_dt):
-            dtheta_dt = 0
-        self.theta_t += dtheta_dt * dt
-        self.theta_t = np.clip(self.theta_t, 0.1, 2.0)
-
-        # 5. Ignition check
-        z = self.alpha * (self.S_t - self.theta_t)
-        z = np.clip(z, -500, 500)  # Prevent exp() overflow/underflow
-        P_ignition = 1.0 / (1.0 + np.exp(-z))
-        self.conscious_access = np.random.random() < P_ignition
+        self.S_t, self.theta_t = self.core.S, self.core.theta
+        self.Pi_e, self.Pi_i = log["pi_e_eff"], log["pi_i_eff"]
+        self.metabolic_cost, self.information_value = log["C"], log["V"]
+        self.conscious_access = self.last_ignition_occurred = bool(log["B"])
 
         if self.conscious_access:
             # Broadcast to workspace
@@ -779,14 +761,11 @@ class APGIActiveInferenceAgent(AgentInterface):
                     "time": self.time,
                     "S_t": self.S_t,
                     "theta_t": self.theta_t,
-                    "Pi_e_eps_e": self.Pi_e * torch.norm(eps_e).item(),
-                    "Pi_i_eps_i": self.Pi_i * torch.norm(eps_i).item(),
-                    "intero_dominant": (self.Pi_i * torch.norm(eps_i).item() > self.Pi_e * torch.norm(eps_e).item()),
+                    "drive_e": log["drive_e"],
+                    "drive_i": log["drive_i"],
+                    "intero_dominant": log["drive_i"] > log["drive_e"],
                 }
             )
-
-            # Partial reset
-            self.S_t *= 0.3
 
         # 6. Action selection
         if self.conscious_access:
@@ -813,9 +792,8 @@ class APGIActiveInferenceAgent(AgentInterface):
 
             # Modulate probabilities
             # M̂(c,a) = γ_V·V(c,a) + γ_A·A(c,a); Πⁱ_eff = Πⁱ_baseline·exp(β_SM·M̂)
-            beta_sm = getattr(self, "beta_sm", 1.0)
             m_hat = APGI_GAMMA_V * somatic_values + APGI_GAMMA_A * np.abs(somatic_values)
-            action_probs = action_probs * np.exp(beta_sm * m_hat)
+            action_probs = action_probs * np.exp(self.beta_sm * m_hat)
             action_probs = action_probs + 1e-8  # Add small epsilon
             action_probs_sum = action_probs.sum()
             if action_probs_sum > 0:
@@ -866,41 +844,13 @@ class APGIActiveInferenceAgent(AgentInterface):
         if not self.conscious_access and self.last_obs is not None:
             self.implicit_policy.update(self.last_obs["extero"], self.last_action, total_value)
 
-    def _update_precision(self, eps_e: torch.Tensor, eps_i: torch.Tensor):
-        """Update precision based on prediction error variance"""
-
-        self._eps_e_buffer.append(torch.norm(eps_e).item())
-        self._eps_i_buffer.append(torch.norm(eps_i).item())
-
-        if len(self._eps_e_buffer) > 10 and len(self._eps_i_buffer) > 10:
-            var_e = float(np.var(list(self._eps_e_buffer)) + 0.01)
-            var_i = float(np.var(list(self._eps_i_buffer)) + 0.01)
-
-            # Guard against numerical issues
-            var_e = max(var_e, 0.01)
-            var_i = max(var_i, 0.01)
-
-            target_Pi_e = 1.0 / var_e
-            target_Pi_i = 1.0 / var_i
-
-            self.Pi_e += self.lr_precision * (target_Pi_e - self.Pi_e)
-            self.Pi_i += self.lr_precision * (target_Pi_i - self.Pi_i)
-
-            self.Pi_e = np.clip(self.Pi_e, 0.1, 5.0)
-            self.Pi_i = np.clip(self.Pi_i, 0.1, 5.0)
-
-    def _compute_metabolic_cost(self) -> float:
-        """Compute current metabolic cost"""
-        workspace_cost = 1.0 if self.conscious_access else 0.2
-        precision_cost = 0.1 * (self.Pi_e + self.Pi_i)
-        wm_cost = 0.05 * len(self.working_memory)
-        return workspace_cost + precision_cost + wm_cost
-
-    def _compute_information_value(self) -> float:
-        """Compute information value of workspace"""
-        if self.workspace_content is None:
+    def _somatic_estimate(self, context: np.ndarray) -> float:
+        """M̂(c,a) for the last action taken (0 before the first), in [−2, +2] (EQ-SM-1)."""
+        if self.last_action is None:
             return 0.0
-        return self.workspace_content.get("S_t", 0.0) * 0.5
+        value = float(self.somatic_markers.predict(context)[self.last_action])
+        m_hat = APGI_GAMMA_V * value + APGI_GAMMA_A * abs(value)
+        return float(np.clip(m_hat, -2.0, 2.0))
 
     def _get_workspace_state(self) -> np.ndarray:
         """Get state representation from workspace"""
@@ -1040,10 +990,12 @@ class GWTOnlyAgent(AgentInterface):
             ]
         )
 
-        self.S_t = 0.0
-        self.theta_t = config.get("theta_init", 0.5)
-        self.alpha = 8.0
-        self.tau_S = 0.3
+        # Exteroceptive channel only; fixed threshold (no allostatic terms)
+        self.core = SimAccumulator(
+            {"eta_theta": 0.0, "delta_reset": 0.0, **config.get("core_params", {})}, intero=False
+        )
+        self.S_t = self.core.S
+        self.theta_t = self.core.theta
 
         self.conscious_access = False
         self.ignition_history: List[Dict[str, Any]] = []
@@ -1057,14 +1009,9 @@ class GWTOnlyAgent(AgentInterface):
         with torch.no_grad():
             eps_e = torch.FloatTensor(observation["extero"]) - self.extero_model.predict(0)
 
-        # Surprise from external only
-        self.S_t = torch.norm(eps_e).item()
-
-        # Ignition
-        z = self.alpha * (self.S_t - self.theta_t)
-        z = np.clip(z, -500, 500)  # Prevent exp() overflow/underflow
-        P_ignition = 1.0 / (1.0 + np.exp(-z))
-        self.conscious_access = np.random.random() < P_ignition
+        log = self.core.step(torch.norm(eps_e).item(), 0.0, dt)
+        self.S_t, self.theta_t = self.core.S, self.core.theta
+        self.conscious_access = bool(log["B"])
 
         if self.conscious_access:
             self.ignition_history.append({"time": self.time, "S_t": self.S_t})
@@ -1161,16 +1108,11 @@ class BetaSMLesionAgent(APGIActiveInferenceAgent):
 
     def __init__(self, config: Dict):
         super().__init__(config)
-        self.beta_sm = 0.0  # somatic channel lesioned
-
-    def step(self, observation: Dict, dt: float = 0.05) -> Tuple[int, np.ndarray]:
-        # Override somatic modulation: somatic_values = 0 → no M̂ influence
-        action, probs = super().step(observation, dt)
-        return action, probs
+        self.beta_sm = 0.0  # somatic channel lesioned: no gain on Πⁱ, no policy modulation
 
 
 class PiILesionAgent(APGIActiveInferenceAgent):
-    """APGI agent with interoceptive precision held constant (Πⁱ = 1.0).
+    """APGI agent with interoceptive precision held constant (Π_rel = 1).
 
     Pred 2.D: Πⁱ lesion produces a smaller/qualitatively different deficit
     than β_SM lesion.
@@ -1178,29 +1120,18 @@ class PiILesionAgent(APGIActiveInferenceAgent):
 
     def __init__(self, config: Dict):
         super().__init__(config)
-        self._constant_pi_i = 1.0
-
-    def _update_precision(self, eps_e, eps_i):
-        result = super()._update_precision(eps_e, eps_i)
-        # Force interoceptive precision to constant
-        if hasattr(self, "pi_i"):
-            self.pi_i = self._constant_pi_i
-        return result
+        self.core.constant_pi_i = True
 
 
 class AlphaLesionAgent(APGIActiveInferenceAgent):
-    """APGI agent with metabolic weighting (α cost parameter) disabled.
+    """APGI agent with metabolic weighting (cost weights c₁, c₂) disabled.
 
     Pred 2.D: α-lesion produces a smaller deficit than β_SM lesion.
     """
 
     def __init__(self, config: Dict):
         super().__init__(config)
-        self._alpha_lesion = True
-
-    def _compute_threshold_adjustment(self, *args, **kwargs):
-        # Disable metabolic cost weighting in threshold adaptation
-        return 0.0
+        self.core.params.update(c1=0.0, c2=0.0)
 
 
 # =============================================================================
@@ -2134,7 +2065,6 @@ class AgentComparisonExperiment:
         """Get agent configuration"""
         return {
             "n_actions": 4 if env_name in ["IGT", "ThreatReward"] else 5,
-            "theta_init": 0.5,
             "beta": 2.0,  # Increased from 1.2 for stronger somatic/intero bias
             "Pi_e_init": 1.0,
             "Pi_i_init": 2.6,  # Calibrated: 2.0 yields ~19.8% intero-dominance; 2.6 targets ≥25% threshold
@@ -4668,14 +4598,10 @@ class APGIValidationProtocol3:
             ],
         ).to(self.device)
 
-        # Batched state variables [Batch]
+        # One canonical core per batch element (exteroceptive channel only)
+        self.cores = [SimAccumulator(intero=False) for _ in range(batch_size)]
         self.S_t = torch.zeros(batch_size, device=self.device)
-        self.theta_t = torch.full((batch_size,), APGI.theta_init, device=self.device)
-
-        # Hyperparameters
-        self.alpha = APGI.alpha_ignition
-        self.tau_S = APGI.tau_S
-        self.Pi_e = APGI.Pi_e_init
+        self.theta_t = torch.full((batch_size,), OP_V12["theta0"], device=self.device)
 
     def step(self, extero_obs: torch.Tensor, dt: float = 0.05) -> Tuple[torch.Tensor, torch.Tensor]:
         """Execute one parallelized step for all batch agents."""
@@ -4684,15 +4610,13 @@ class APGIValidationProtocol3:
         # 1. Update belief states in parallel
         eps_e = self.extero_model(extero_obs, dt)
 
-        # 2. Accumulate surprise (input drive) in parallel
-        input_drive = self.Pi_e * torch.norm(eps_e, dim=1)
-        dS_dt = -self.S_t / self.tau_S + input_drive
-        self.S_t += dS_dt * dt
-
-        # 3. Parallel Ignition Logic (sigmoid-gated)
-        z = self.alpha * (self.S_t - self.theta_t)
-        p_ignition = torch.sigmoid(z)
-        ignited = torch.rand(self.batch_size, device=self.device) < p_ignition
+        # 2-3. Canonical pipeline per batch element (SSOT §10)
+        norms = torch.norm(eps_e, dim=1).tolist()
+        logs = [core.step(x, 0.0, dt) for core, x in zip(self.cores, norms)]
+        self.S_t = torch.tensor([core.S for core in self.cores], device=self.device)
+        self.theta_t = torch.tensor([core.theta for core in self.cores], device=self.device)
+        p_ignition = torch.tensor([log["B_prop"] for log in logs], device=self.device)
+        ignited = torch.tensor([bool(log["B"]) for log in logs], device=self.device)
 
         return ignited, p_ignition
 
@@ -4934,7 +4858,6 @@ class BatchedAPGIActiveInferenceAgent(nn.Module):
     def __init__(self, batch_size: int, config: Dict):
         super().__init__()
         self.batch_size = batch_size
-        apgi = get_apgi_settings()
 
         # Vectorized models
         self.extero_model = BatchedHierarchicalGenerativeModel(
@@ -4946,15 +4869,10 @@ class BatchedAPGIActiveInferenceAgent(nn.Module):
             ],
         )
 
-        # State vectors for ignition [Batch]
+        # One canonical core per batch element
+        self.cores = [SimAccumulator() for _ in range(batch_size)]
         self.S_t = torch.zeros(batch_size)
-        self.theta_t = torch.full((batch_size,), apgi.theta_init)
-
-        # Constants [1] or [Batch]
-        self.alpha = apgi.alpha_ignition
-        self.tau_S = apgi.tau_S
-        self.Pi_e = apgi.Pi_e_init
-        self.Pi_i = apgi.Pi_i_init
+        self.theta_t = torch.full((batch_size,), OP_V12["theta0"])
 
     def step(self, observations: Dict[str, torch.Tensor], dt: float = 0.05):
         """Execute parallel step for all agents"""
@@ -4963,15 +4881,16 @@ class BatchedAPGIActiveInferenceAgent(nn.Module):
         # 1. Parallel prediction error update
         eps_e = self.extero_model(extero_obs, dt)
 
-        # 2. Parallel surprise accumulation
-        input_drive = self.Pi_e * torch.norm(eps_e, dim=1)
-        dS_dt = -self.S_t / self.tau_S + input_drive
-        self.S_t += dS_dt * dt
-
-        # 3. Parallel ignition check
-        z = self.alpha * (self.S_t - self.theta_t)
-        P_ignition = torch.sigmoid(z)
-        ignition = torch.rand(self.batch_size) < P_ignition
+        # 2-3. Canonical pipeline per batch element (SSOT §10). Without interoceptive
+        # observations the interoceptive signal is zero.
+        extero = torch.norm(eps_e, dim=1).tolist()
+        intero = observations.get("intero")
+        intero = torch.norm(intero, dim=1).tolist() if intero is not None else [0.0] * self.batch_size
+        logs = [core.step(e, i, dt) for core, e, i in zip(self.cores, extero, intero)]
+        self.S_t = torch.tensor([core.S for core in self.cores])
+        self.theta_t = torch.tensor([core.theta for core in self.cores])
+        P_ignition = torch.tensor([log["B_prop"] for log in logs])
+        ignition = torch.tensor([bool(log["B"]) for log in logs])
 
         # 4. Action selection (Simplified for batch)
         # In a real implementation, we'd use a batched policy network

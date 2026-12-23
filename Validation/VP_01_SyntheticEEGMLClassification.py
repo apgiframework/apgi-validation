@@ -90,6 +90,7 @@ except ImportError:
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, roc_auc_score
 from tqdm import tqdm
 
+from apgi_core.reference_v12 import drive
 from utils.statistical_tests import safe_pearsonr
 
 # APGI imports
@@ -220,13 +221,12 @@ class APGIDynamicalSystem:
         ignition_occurred = False
 
         for i in range(1, n_steps):
-            # APGI core equation
-            extero_contrib = Pi_e * np.abs(epsilon_e)
-            intero_contrib = beta * Pi_i * np.abs(epsilon_i)
+            # EQ-DRIVE-1 (SSOT v1.2): signed excess drive; beta scales the interoceptive precision
+            s_inst = drive(Pi_e, epsilon_e, beta * Pi_i, epsilon_i)
 
-            dS_dt = -S / self.tau + extero_contrib + intero_contrib
+            dS_dt = (s_inst - S) / self.tau
             S += dt * dS_dt
-            S = np.clip(S, 0, PHYSIOLOGICAL_SURPRISE_MAX)
+            S = np.clip(S, -PHYSIOLOGICAL_SURPRISE_MAX, PHYSIOLOGICAL_SURPRISE_MAX)
 
             S_trajectory[i] = S
 

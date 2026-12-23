@@ -1816,14 +1816,7 @@ class AgentComparisonExperiment:
             "lr_precision": 0.05,
             "lr_somatic": 0.1,
             "n_actions": 4,
-            "theta_init": 0.5,
-            "theta_baseline": 0.5,
-            "alpha": 8.0,
-            "tau_S": 0.3,
-            "tau_theta": 10.0,
-            "eta_theta": 0.01,
             "beta": 1.2,
-            "rho": 0.7,
         }
 
     def _detect_strategy_change(self, agent, action) -> str:

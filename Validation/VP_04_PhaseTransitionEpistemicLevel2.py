@@ -97,6 +97,7 @@ project_root = Path(__file__).resolve().parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
+from apgi_core.reference_v12 import drive
 from utils.config_manager import ConfigManager
 from utils.constants import DEFAULT_THERMO_CONFIG, VISUAL_CONSTANTS
 from utils.falsification_thresholds import (
@@ -218,15 +219,14 @@ class APGIDynamicalSystem:
             theta_noise = np.random.normal(0, theta_noise_sd) if theta_noise_sd > 0 else 0
             theta[i] = self.theta_0 + theta_noise
 
-            # APGI core equation: dS/dt = -S/τ + Π_e·|ε_e| + β_som·Π_i(M,c,a)·|ε_i|
+            # SSOT v1.2: τ·dS/dt = S_inst − S, with S_inst the signed excess drive (EQ-DRIVE-1);
+            # beta scales the interoceptive precision
 
             if i > 0:
-                extero_contrib = Pi_e * np.abs(eps_e)
-                intero_contrib = beta * Pi_i * np.abs(eps_i)
-
-                dS_dt = -S[i - 1] / self.tau + extero_contrib + intero_contrib
+                s_inst = drive(Pi_e, eps_e, beta * Pi_i, eps_i)
+                dS_dt = (s_inst - S[i - 1]) / self.tau
                 S[i] = S[i - 1] + self.dt * dS_dt
-                S[i] = np.clip(S[i], 0, 10)  # Physiological bounds
+                S[i] = np.clip(S[i], -10, 10)  # Physiological bounds
 
             # Ignition probability
             B[i] = self._sigmoid(S[i] - theta[i])

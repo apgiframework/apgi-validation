@@ -29,14 +29,14 @@ Every registered prediction ends as CONFIRMED, FALSIFIED or INDETERMINATE. A fai
 
 ## Status and scope
 
-State as of 2026-12-17, for APGI v1.2.
+State as of 2026-12-23, for APGI v1.2.
 
-- **Versions.** Application 1.2.0 · protocol bundle 1.2.0 · K-gate catalog 0.1.0 · report schema 2.0.0. The application version is independent of the APGI framework release (v1.2) and of the protocol bundle.
+- **Versions.** Application 1.3.0 · protocol bundle 1.2.0 · K-gate catalog 0.1.0 · report schema 2.0.0. The application version is independent of the APGI framework release (v1.2) and of the protocol bundle.
 - **The canonical core conforms to SSOT v1.2.** Every library drive path computes EQ-DRIVE-1 (SSOT §7.5); θ_floor = 0 holds in every canonical path (§8.2, §10.1); the OP-V12 design point is declared (γ_sig = 7.5, θ₀ = 0.62 AU, r_max = 10 s⁻¹, giving a soft floor of 0.0095 and a stimulus-free rate of 0.095 s⁻¹). The uncentered v1.1 form survives only as `uncentered_signal_v11`.
 - **Golden vectors are pinned.** `.apgi-spec.lock` pins 57 vectors in 14 families from apgi-lean commit `dd662cc5d7cbdb91909a54c8346617c157b3a978`.
 - **No K-gate has been evaluated.** No frozen, consented empirical dataset exists yet (prerequisites S4-REC-01, S4-REC-02), so every gate in `release/results/tables/k-gate-status.csv` is `NOT_EVALUATED`.
 - **Every protocol is `pre_collection`.**
-- **Open external gates:** B-11 (release tag `v1.2.0` and version DOI), B-14 (recording the OSF Amendment 2 DOI) and B-16 (corpus re-pin at release). B-07 and B-17 were waived by the author for v1.2 on 2026-12-09 and were not performed.
+- **Open external gates:** B-11 (release tag `v1.2.0`), B-14 (recording the verified OSF Amendment 2 filing and its digest) and B-16 (corpus re-pin at release). B-07 and B-17 were waived by the author for v1.2 on 2026-12-09 and were not performed.
 - **Full release status:** [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md). Tag only a commit whose CI is green on Python 3.11 and 3.12.
 
 ## Quickstart

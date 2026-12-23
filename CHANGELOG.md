@@ -5,6 +5,34 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased] — SSOT v1.2 conformance (2026-12-23)
+
+### Changed
+Simulated numbers from the items below differ from earlier runs.
+- **VP-03 and FP-01/04/05 run on the canonical core** through the new `apgi_core/sim_core.py`:
+  standardised signed drive, estimated precision, allostatic threshold, single reset, OP-V12.
+  Agents ignite on a few percent of steps (VP-03 previously 77–100 %). FP-04 no longer adds
+  threshold–surprise coupling or noise terms, and ignores supplied precision, β and M/A inputs.
+- **VP-01, VP-04 and VP-05** use the signed excess drive (EQ-DRIVE-1); S can be negative.
+- **Hazard sampling.** The per-step state machines in VP-03 and FP-01/04/05 drew Bernoulli(Bₜ)
+  every step, which depends on dt (SSOT §10.1). They now use EQ-HAZARD-1 with the OP-V12 r_max.
+- **r_max default** is 10 s⁻¹ (OP-V12 design value) in `APGIParameters` (full model) and the
+  `equations` parameters; the former 100 s⁻¹ placeholder may not back a model prediction (§9.3).
+- **θ floor 0** in `HierarchicalProcessor`, the Turing machine, VP-03, FP-01 and FP-04 (§8.2).
+- Release records drop the Amendment 2 DOI step (§32).
+
+### Security
+- pillow ≥ 13.0.0; the unused sphinx dependency (and docutils) is removed. CVE-2026-137940 has no
+  fixed release and is ignored in `pip-audit`; the repository does not call `ImageMath`.
+
+### Fixed
+- VP-03 Πⁱ and α lesion agents changed attributes that nothing read, so they lesioned nothing.
+- FP-01 threshold and precision ablations were overwritten on the first step.
+- FP-05 `EvolvableAgent.conscious_access` drew a new random event on every read; it now returns the
+  event sampled by the last `step()`.
+- macOS GUI crash (bus error in `update()`): font resolution no longer creates throwaway Tk
+  roots, and the GUI tests keep their interpreters alive.
+
 ## [Unreleased] — SSOT v1.2 verification fixes (2026-12-05)
 
 ### Fixed
