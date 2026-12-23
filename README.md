@@ -36,7 +36,7 @@ State as of 2026-12-23, for APGI v1.2.
 - **Golden vectors are pinned.** `.apgi-spec.lock` pins 57 vectors in 14 families from apgi-lean commit `dd662cc5d7cbdb91909a54c8346617c157b3a978`.
 - **No K-gate has been evaluated.** No frozen, consented empirical dataset exists yet (prerequisites S4-REC-01, S4-REC-02), so every gate in `release/results/tables/k-gate-status.csv` is `NOT_EVALUATED`.
 - **Every protocol is `pre_collection`.**
-- **Open external gates:** B-11 (release tag `v1.2`), B-14 (recording the verified OSF Amendment 2 filing and its digest) and B-16 (corpus re-pin at release). B-07 and B-17 were waived by the author for v1.2 on 2026-12-09 and were not performed.
+- **Open external gates:** B-11 (release tag `v1.2.0`), B-14 (recording the verified OSF Amendment 2 filing and its digest) and B-16 (corpus re-pin at release). B-07 and B-17 were waived by the author for v1.2 on 2026-12-09 and were not performed.
 - **Full release status:** [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md). Tag only a commit whose CI is green on Python 3.11 and 3.12.
 
 ## Quickstart

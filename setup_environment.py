@@ -75,7 +75,6 @@ DEV_DEPENDENCIES = [
     "hypothesis>=6.0.0",
     "black>=22.0.0",
     "isort>=5.13.2",
-    "sphinx>=5.0.0",
     "bandit>=1.7.0",
     "safety>=2.0.0",
     "pip-audit>=2.0.0",

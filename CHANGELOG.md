@@ -14,7 +14,7 @@ Simulated numbers from the items below differ from earlier runs.
 - **r_max default** is 10 s⁻¹ (OP-V12 design value) in `APGIParameters` (full model) and the
   `equations` parameters; the former 100 s⁻¹ placeholder may not back a model prediction (§9.3).
 - **θ floor 0** in `HierarchicalProcessor`, the Turing machine, VP-03, FP-01 and FP-04 (§8.2).
-- Release records name the framework tag `v1.2` and drop the Amendment 2 DOI step (§32).
+- Release records drop the Amendment 2 DOI step (§32).
 
 ### Fixed
 - FP-05 `EvolvableAgent.conscious_access` drew a new random event on every read; it now returns the

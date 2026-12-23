@@ -45,7 +45,7 @@ protocol bundle (1.2.0); see `docs/validation/release-procedure.md` §1.
 
 ## 3. External gates (SSOT §30.1, §32)
 
-- [ ] **B-11** — release tag `v1.2` and version DOI 10.5281/zenodo.25024109 (the tag closes it)
+- [ ] **B-11** — release tag `v1.2.0` and version DOI 10.5281/zenodo.25024109 (the tag closes it)
 - [ ] **B-14** — OSF Amendment 2 filed 2026-12-09 as an update to osf.io/yk29g; no separate
       amendment DOI exists (SSOT §32). Closes when the verified filing record and its digest are
       entered in the release manifest. The bundle records the filing as pending until then
