@@ -48,7 +48,7 @@ class TestCLIArgumentParsing:
         runner = CliRunner()
         result = runner.invoke(cli, ["--version"])
         assert result.exit_code == 0
-        assert "1.3.0" in result.output
+        assert "1.2.0" in result.output
 
     def test_verbose_flag(self):
         """Test verbose flag enables verbose output."""

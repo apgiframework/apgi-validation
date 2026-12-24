@@ -8,9 +8,9 @@ by design.
 
 | Domain | Version | Source of truth | Tested relationship |
 |---|---|---|---|
-| Application | 1.3.0 | `pyproject.toml`, `utils/versioning.py` | equality tested (`test_release_and_terminology.py`) |
+| Application | 1.2.0 | `pyproject.toml`, `utils/versioning.py` | equality tested (`test_release_and_terminology.py`) |
 | APGI framework release | v1.2 (tag `v1.2.0`, DOI 10.5281/zenodo.25024109) | SSOT v1.2, 2026-12-09 (§1, B-11) | the application version is independent of the framework release |
-| Protocol bundle | 1.2.0 | `protocols/MANIFEST.json`, `config/protocol_lock.json` | app 1.3.0 loads only bundle 1.2.0 (lock + schema tests, `scripts/validate_protocols.py`) |
+| Protocol bundle | 1.2.0 | `protocols/MANIFEST.json`, `config/protocol_lock.json` | app 1.2.0 loads only bundle 1.2.0 (lock + schema tests, `scripts/validate_protocols.py`) |
 | Canonical core | SSOT v1.2 · apgi-lean specification 0.7.0 | `apgi_core/reference_v12.py`, `.apgi-spec.lock` (registry commit, golden-vector SHA-256) | `tests/test_golden_vectors.py` (57 vectors, TC-18), `tests/test_scientific_conformance.py` (TC-04) |
 | Registered protocol | OSF yk29g, Amendment 2 filed 2026-12-09 (SSOT) | `protocols/AMENDMENT-2-TRACE.json` | bundle records the filing as pending until the verified filing record and digest are entered in the release manifest (B-14; no separate amendment DOI, SSOT §32) |
 | Local inter-protocol contract | 1.0 | `utils/protocol_contracts.py` | `tests/test_protocol_contracts.py` |
@@ -23,7 +23,7 @@ Versioning rule applied: a change that alters a registered decision, a required 
 or a canonical formula is **major**; additive optional fields are **minor**; fixes that
 leave every fixture output unchanged are **patch**. This release changes the canonical
 signal formula and makes result status stricter, so the next application release
-must be **2.0.0**; it is left at 1.3.0 here because version bumps are a release-authority
+must be **2.0.0**; it is left at 1.2.0 here because version bumps are a release-authority
 decision.
 
 ## 2. Candidate build (APGI-IMP-001)

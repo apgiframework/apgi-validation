@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _cert(tmp_path, approvers=None):
-    art = tmp_path / "apgi_validation-1.3.0.tar.gz"
+    art = tmp_path / "apgi_validation-1.2.0.tar.gz"
     art.write_bytes(b"release bytes")
     cert = create_certificate(
-        version="1.3.0",
+        version="1.2.0",
         source_commit="abcdef1",
         artifacts=[art],
         protocol_lock_sha256="c" * 64,

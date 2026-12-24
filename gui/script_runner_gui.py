@@ -342,7 +342,7 @@ class ScriptRunnerGUI:
         """Show about dialog."""
         messagebox.showinfo(
             "About",
-            "APGI Theory Framework\nScientific Instrument Interface\nVersion 1.3.0",
+            "APGI Theory Framework\nScientific Instrument Interface\nVersion 1.2.0",
         )
 
     def _create_metric_bar(self):

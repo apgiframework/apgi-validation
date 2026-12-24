@@ -280,7 +280,7 @@ class UtilsRunnerGUI:
 
         messagebox.showinfo(
             "About",
-            "APGI Utils Runner\nUtility Script Interface\nVersion 1.3.0",
+            "APGI Utils Runner\nUtility Script Interface\nVersion 1.2.0",
         )
 
     def load_config(self) -> Dict[str, Any]:

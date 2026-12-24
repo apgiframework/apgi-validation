@@ -180,7 +180,7 @@ def _report(inputs=None, est=(0.8, 0.72, 0.88)):
         cls,
         inputs=inputs,
         protocol_lock_sha256="c" * 64,
-        software_version="1.3.0",
+        software_version="1.2.0",
         source_commit="abcdef1",
         seed=7,
         n=120,

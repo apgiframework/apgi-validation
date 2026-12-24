@@ -6,7 +6,7 @@ The tested relationships between them are recorded in
 """
 
 #: Application (package) version — must equal [project].version in pyproject.toml.
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.2.0"
 #: Protocol definition bundle verified by utils.protocol_lock.
 PROTOCOL_BUNDLE_VERSION = "1.2.0"
 #: Local inter-protocol contract version (utils/protocol_contracts.py).

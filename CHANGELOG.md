@@ -5,7 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased] — SSOT v1.2 conformance (2026-12-23)
+## [1.2.0] — SSOT v1.2 conformance (2026-12-24)
+
+The application version is 1.2.0 (previously 1.3.0), matching the release tag `v1.2.0`. The
+configuration-file schema version stays 1.3.0.
 
 ### Changed
 Simulated numbers from the items below differ from earlier runs.

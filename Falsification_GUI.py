@@ -807,7 +807,7 @@ class ProtocolRunnerGUI:
         """Show about dialog."""
         messagebox.showinfo(
             "About",
-            "APGI Falsification GUI\nProtocol Runner Interface\nVersion 1.3.0",
+            "APGI Falsification GUI\nProtocol Runner Interface\nVersion 1.2.0",
         )
 
     # ── UI Construction ───────────────────────────────────────────────────────

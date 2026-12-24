@@ -1,6 +1,6 @@
 {
   "apgi-validation": {
-    "generated_from_commit": "90d576b811f6918195779d48244a93a2daf9d989"
+    "generated_from_commit": "aae3abd3b18d3de090f0c49831211fb765c310a8"
   },
   "upstream_components": {
     "apgi-api": "PENDING: canonical schema revision not approved (AUD-SPEC-06)",

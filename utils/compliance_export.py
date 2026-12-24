@@ -37,7 +37,7 @@ class ComplianceExporter:
         """Generate a summary compliance report."""
         report = {
             "report_timestamp": datetime.now(timezone.utc).isoformat(),
-            "framework_version": "1.3.0",
+            "framework_version": "1.2.0",
             "controls_status": {
                 "access_control": "Enforced (auth_adapter)",
                 "data_retention": "Enforced (data_protection)",

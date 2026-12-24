@@ -7,7 +7,7 @@ AUD-GOV-01). Until then each "proposed" entry is a proposal, not an approved exc
 | Field | Value |
 |---|---|
 | Application | `apgi-validation` (A05) |
-| Application version | 1.3.0 (`utils/versioning.py`) |
+| Application version | 1.2.0 (`utils/versioning.py`) |
 | Governing specification | APGI Protocol v1.2 Software Validation Specification (draft) |
 | Protocol definitions implemented | Bundle **1.1.0**, Protocols 0–7 (`protocols/`, locked by `config/protocol_lock.json`) |
 | Protocol v1.2 equivalence | **UNRESOLVED** (APGI-PRO-001, AUD-SPEC-01). The bundle is *not* presented as v1.2. |

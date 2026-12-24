@@ -212,7 +212,7 @@ except Exception as e:
 
 # Import pandas configuration
 global_config = {
-    "version": "1.3.0",
+    "version": "1.2.0",
     "project_name": "APGI Theory Framework",
     "description": "Allostatic Precision-Gated Ignition (APGI) Validation Framework",
     "verbose": False,

@@ -445,7 +445,7 @@ class APGIValidationGUI:
         """Show about dialog."""
         messagebox.showinfo(
             "About",
-            "APGI Validation GUI\nProtocol Runner Interface\nVersion 1.3.0",
+            "APGI Validation GUI\nProtocol Runner Interface\nVersion 1.2.0",
         )
 
     def _setup_logging(self) -> None:

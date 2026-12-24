@@ -6,7 +6,7 @@
 **Status**: canonical core conforms; CI green is required on the commit to be tagged; external
 gates listed below remain open.
 
-The application version (1.3.0) is independent of the APGI framework release (v1.2) and of the
+The application version (1.2.0) is independent of the APGI framework release (v1.2) and of the
 protocol bundle (1.2.0); see `docs/validation/release-procedure.md` §1.
 
 ---

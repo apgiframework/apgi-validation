@@ -354,7 +354,7 @@ class TestsGUI:
         """Show about dialog."""
         messagebox.showinfo(
             "About",
-            "APGI Tests GUI\nTest Runner Interface\nVersion 1.3.0",
+            "APGI Tests GUI\nTest Runner Interface\nVersion 1.2.0",
         )
         self.show_status("info", "Ready")
 
