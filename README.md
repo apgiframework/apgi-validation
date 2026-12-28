@@ -47,9 +47,9 @@ Every registered prediction ends as CONFIRMED, FALSIFIED or INDETERMINATE. A fai
 No empirical (human) dataset is shipped in this repository. The bundled EEG, fMRI vmPFC and cross-cultural files are **synthetic** and support method validation only; they cannot confirm or falsify any registered prediction (S4-VAL-11.5). Data are organized in `data_repository/`:
 
 - `synthetic_data/` - Simulated (synthetic) datasets and their metadata, used for method validation only; not empirical evidence
-- `raw_data/` - Demonstration input files and their metadata
-- `processed/` - Processed outputs and processing summaries
-- `dashboard_data/` - Pre-computed results for dashboard visualization
+- `raw_data/` - Input files you supply or generate (created on demand, not shipped)
+- `processed/` - Processed outputs, including the FP-07 validated parameter bounds
+- `dashboard_data/` - Validation history written by the dashboards (created on demand, not shipped)
 
 Dataset documentation, codebooks and data specifications are in `release/data-dictionary.json` and `docs/`.
 
@@ -319,7 +319,7 @@ python3 -m pytest tests/test_utility_modules.py                    # Utility mod
 python3 -m pytest tests/test_file_io_real.py                       # File I/O
 python3 -m pytest tests/test_data_pipeline_end_to_end.py           # Data pipeline
 python3 -m pytest tests/test_property_based.py                     # Property-based tests
-python3 -m pytest tests/test_validation_falsification_protocols_individual.py  # Protocols
+python3 -m pytest tests/test_validation_protocols.py tests/test_falsification_protocols.py  # Protocols
 python3 -m pytest tests/test_performance_regression.py             # Performance
 python3 -m pytest tests/test_concurrent_config_access.py           # Concurrency
 
