@@ -12,15 +12,28 @@ Registered protocols, scientific conformance tests and an independent validation
 
 [Paper](https://doi.org/10.5281/zenodo.21632263) · [Protocols](protocols/) · [Quickstart](#quickstart) · [Documentation](docs/) · [Release status](RELEASE_CHECKLIST.md) · [Reproducibility package](release/README.md) · [Archive](https://doi.org/10.5281/zenodo.21632263)
 
-> A passing validator, test or simulation is evidence about the code, never evidence that APGI describes the brain. The bundled data are synthetic: they cannot confirm or falsify any registered prediction (S4-VAL-11.5).
+## How this repo relates to the other APGI repositories
+
+- **[apgi-framework](https://github.com/apgiframework/apgi-framework):** the companion code for the four APGI papers, including their figure and simulation scripts.
+- **[apgi-implementation](https://github.com/apgiframework/apgi-implementation):** the reference implementation of the APGI v1.2 core, with the computation engine and the identifiability and recovery gates.
+- **[apgi-lean](https://github.com/apgiframework/apgi-lean):** the registry, the Lean proofs and the verification routines.
+- **[apgi-api](https://github.com/apgiframework/apgi-api):** the hosted REST API at `api.apgiframework.com` for the research pilot: consent, battery ingestion, scoring and norms.
+- **[apgi-system](https://github.com/apgiframework/apgi-system):** the testing, simulation and analysis platform, with a desktop GUI, a REST API server and a Python API.
+- **[apgi-research](https://github.com/apgiframework/apgi-research):** the desktop platform for paradigm simulations and human-supervised parameter tuning.
+- **[apgi-hardware](https://github.com/apgiframework/apgi-hardware):** the v1.2 core on an Arduino UNO Q, with hardware-in-the-loop apps and a verification bench.
+- **[APGI-Appendix](https://github.com/apgiframework/APGI-Appendix):** an iOS and macOS reference and learning app with a glossary, a bibliography and an illustrative simulator.
+- **[APGI-Explorer](https://github.com/apgiframework/APGI-Explorer):** an iOS and macOS self-report questionnaire app.
+- **apgi-validation (this repository):** the application layer: the registered protocol bundle, the validation and falsification protocols and the K-gate pipeline.
 
 ![The APGI prediction registry (OSF_GUI.py): the eight empirical protocols, with EP-1 Cardiac-EEG Interoceptive Gating selected](docs/images/prediction-registry.webp)
+
+> A passing validator, test or simulation is evidence about the code, never evidence that APGI describes the brain. The bundled data are synthetic: they cannot confirm or falsify any registered prediction (S4-VAL-11.5).
 
 ## What this repository does
 
 A computational framework for validating and falsifying Active Inference and Predictive Processing models through systematic experimentation.
 
-This repository contains all code needed to reproduce the validation protocols, falsification tests, and computational benchmarks presented in our work on the Allostatic Precision-Gated Ignition (APGI) theory framework. It combines theoretical formalization, computational benchmarking, and empirical validation through a unified CLI interface with comprehensive testing and security features:
+This repository contains all code needed to reproduce the validation protocols, falsification tests, and computational benchmarks presented in the APGI papers on the Allostatic Precision-Gated Ignition (APGI) theory framework. It combines theoretical formalization, computational benchmarking and validation protocols, and it is driven through a unified command-line interface (`main.py`):
 
 - **the registered protocols:** the eight experimental protocols (Protocol 0–7) at specification release 1.2.0, with schema, cross-field and checksum validation;
 - **the canonical core:** `apgi_core/`, whose every drive path runs through the SSOT v1.2 reference step and is tested against golden vectors pinned from apgi-lean;
@@ -29,17 +42,29 @@ This repository contains all code needed to reproduce the validation protocols, 
 
 Every registered prediction ends as CONFIRMED, FALSIFIED or INDETERMINATE. A failure to confirm is never reported as falsification.
 
-## Status and scope
+## Data Availability
 
-State as of 2026-12-23, for APGI v1.2.
+No empirical (human) dataset is shipped in this repository. The bundled EEG, fMRI vmPFC and cross-cultural files are **synthetic** and support method validation only; they cannot confirm or falsify any registered prediction (S4-VAL-11.5). Data are organized in `data_repository/`:
 
-- **Versions.** Application 1.2.0 · protocol bundle 1.2.0 · K-gate catalog 0.1.0 · report schema 2.0.0. The application version is independent of the APGI framework release (v1.2) and of the protocol bundle.
-- **The canonical core conforms to SSOT v1.2.** Every library drive path computes EQ-DRIVE-1 (SSOT §7.5); θ_floor = 0 holds in every canonical path (§8.2, §10.1); the OP-V12 design point is declared (γ_sig = 7.5, θ₀ = 0.62 AU, r_max = 10 s⁻¹, giving a soft floor of 0.0095 and a stimulus-free rate of 0.095 s⁻¹). The uncentered v1.1 form survives only as `uncentered_signal_v11`.
-- **Golden vectors are pinned.** `.apgi-spec.lock` pins 57 vectors in 14 families from apgi-lean commit `dd662cc5d7cbdb91909a54c8346617c157b3a978`.
-- **No K-gate has been evaluated.** No frozen, consented empirical dataset exists yet (prerequisites S4-REC-01, S4-REC-02), so every gate in `release/results/tables/k-gate-status.csv` is `NOT_EVALUATED`.
-- **Every protocol is `pre_collection`.**
-- **Open external gates:** B-11 (release tag `v1.2.0`), B-14 (recording the verified OSF Amendment 2 filing and its digest) and B-16 (corpus re-pin at release). B-07 and B-17 were waived by the author for v1.2 on 2026-12-09 and were not performed.
-- **Full release status:** [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md). Tag only a commit whose CI is green on Python 3.11 and 3.12.
+- `synthetic_data/` - Simulated (synthetic) datasets and their metadata, used for method validation only; not empirical evidence
+- `raw_data/` - Demonstration input files and their metadata
+- `processed/` - Processed outputs and processing summaries
+- `dashboard_data/` - Pre-computed results for dashboard visualization
+
+Dataset documentation, codebooks and data specifications are in `release/data-dictionary.json` and `docs/`.
+
+Validation results and performance profiles are written to `apgi_outputs/` (created on first run; see `utils/output_paths.py`) so that figures and statistical analyses can be reproduced quickly.
+
+## Validation and limitations
+
+- The bundled data are synthetic. They support method validation only and cannot confirm or falsify a registered prediction.
+- No K-gate has been evaluated, because no frozen, consented empirical dataset exists yet.
+- Passing the protocol validator checks structure, not scientific validity or regulatory approval.
+- κ is uncalibrated and has no adopted value.
+- TC-26 is only partly automated: comparison with the locked OSF record is manual. TC-08, 15, 16, 19, 20, 21 and 25 are not covered here; they need recovery runs, data or cross-repository audits.
+- The declared divergence `SCI-F1-QUADRATIC-LEGACY` is a strict expected failure, so a fix fails CI until it is recorded.
+- Release blockers B-07 (second reader) and B-17 (independent review) were waived by the author on 2026-12-09 and were not performed. No statement in this repository is an independent review.
+- Theory scripts other than `APGI_Canonical_V12.py` are experimental variants; their outputs are not predictions of the minimal core.
 
 ## Quickstart
 
@@ -64,7 +89,7 @@ cp .env.example .env
 python3 -c "from cryptography.fernet import Fernet; print('APGI_MASTER_KEY=' + Fernet.generate_key().decode())" >> .env
 ```
 
-`APGI_MASTER_KEY` is the only key you supply; it encrypts the other keys, which are minted into `.keys/` on first run. Keep it safe: without it the framework refuses to start. Restore it, or rotate, which invalidates artefacts signed under the old keys:
+`APGI_MASTER_KEY` is the only key you supply; it encrypts the other keys, which are minted into `.keys/` on first run. Keep it safe: without it the framework refuses to start. Restore it, or rotate, which invalidates artifacts signed under the old keys:
 
 ```bash
 python3 -c "from utils.key_rotation_manager import get_key_rotation_manager; print(get_key_rotation_manager().force_rotation())"
@@ -83,18 +108,35 @@ make protocols-check                   # validate the registered protocols
 
 Output files must be `.csv` or `.json` and live under `results/`.
 
-## Data Availability
+## Protocol Specification (v1.2.0)
 
-No empirical (human) dataset is shipped in this repository. The bundled EEG, fMRI vmPFC and cross-cultural files are **synthetic** and support method validation only; they cannot confirm or falsify any registered prediction (S4-VAL-11.5). Data are organized in `data_repository/`:
+`protocols/` holds the eight registered experimental protocols (Protocol 0–7) at specification release **1.2.0**, adapted from the author's v1.2 protocol copies. `protocols/CHANGELOG.md` lists every change from 1.0, the runtime scope and provenance, and the source-lock requirements that remain open; `protocols/AMENDMENT-2-TRACE.json` records the Amendment 2 edit trace; `protocols/MANIFEST.json` pins each file's SHA-256.
 
-- `synthetic_data/` - Simulated (synthetic) datasets and their metadata, used for method validation only; not empirical evidence
-- `raw_data/` - Demonstration input files and their metadata
-- `processed/` - Processed outputs and processing summaries
-- `dashboard_data/` - Pre-computed results for dashboard visualization
+| ID | File | Registered predictions |
+|----|------|------------------------|
+| APGI-P00 | `protocol_0_hep_proxy_validation.json` | Pred 0.A–0.C |
+| APGI-P01 | `protocol_1_cardiac_eeg.json` | Pred 1.A–1.G |
+| APGI-P02 | `protocol_2_somatic_agent_sim.json` | Pred 2.A–2.G |
+| APGI-P03 | `protocol_3_anticipation_fmri.json` | Pred 3.A–3.D |
+| APGI-P04 | `protocol_4_metabolic_crossover.json` | Pred 4.A–4.C |
+| APGI-P05 | `protocol_5_causal_tms.json` | Pred 5.A–5.E |
+| APGI-P06 | `protocol_6_ignition_ieeg.json` | Pred 6.A–6.E |
+| APGI-P07 | `protocol_7_doc_biomarker.json` | Pred 7.A–7.G (7.G primary) |
 
-Dataset documentation, codebooks and data specifications are in `release/data-dictionary.json` and `docs/`.
+Validate the release (schema, cross-field arithmetic, exact Protocol 0–7 membership and manifest checksums); CI runs the same check:
 
-Validation results and performance profiles are written to `apgi_outputs/` (created on first run; see `utils/output_paths.py`) for rapid reproduction of figures and statistical analyses.
+```bash
+make protocols-check   # python3 scripts/validate_protocols.py
+```
+
+Rules the validation code follows under 1.2.0:
+
+- **Three-way verdicts.** Each registered prediction is CONFIRMED, FALSIFIED or INDETERMINATE (`utils.protocol_loader.classify_prediction`). A failure to confirm is not falsification. The simulations here never apply a registered falsifying rule to empirical data, so they report a registered prediction as confirmed (synthetic) or INDETERMINATE, never as falsified.
+- **κ is uncalibrated.** `apgi_parameters.kappa.value` is `null`; it is the ATP/bit energy–information bridge, never the ignition steepness (`gamma_sig`).
+- **No legacy defaults.** `KAPPA = 100`, `ALPHA = 0.3` and `BETA = 0.7` are not registered values; read thresholds and cohort sizes from the protocol JSON.
+- **Status, not validation.** Every protocol is `pre_collection`; passing the validator checks structure, not scientific validity or regulatory approval.
+
+The pre-1.1 typed-benchmark template now lives at `config/apgi_protocol_template.json` for reference only.
 
 ## Theory Modules
 
@@ -126,41 +168,11 @@ The theoretical foundation of APGI is implemented in the `Theory/` directory. **
 
 All theory modules can be run independently or through the unified CLI in `main.py`.
 
-## Protocol Specification (v1.2.0)
-
-`protocols/` holds the eight registered experimental protocols (Protocol 0–7) at specification release **1.2.0**, adapted from the owner-supplied v1.2 protocol copies. `protocols/CHANGELOG.md` lists every change from 1.0, the runtime scope and provenance, and the source-lock requirements that remain open; `protocols/AMENDMENT-2-TRACE.json` records the Amendment 2 edit trace; `protocols/MANIFEST.json` pins each file's SHA-256.
-
-| ID | File | Registered predictions |
-|----|------|------------------------|
-| APGI-P00 | `protocol_0_hep_proxy_validation.json` | Pred 0.A–0.C |
-| APGI-P01 | `protocol_1_cardiac_eeg.json` | Pred 1.A–1.F |
-| APGI-P02 | `protocol_2_somatic_agent_sim.json` | Pred 2.A–2.G |
-| APGI-P03 | `protocol_3_anticipation_fmri.json` | Pred 3.A–3.D |
-| APGI-P04 | `protocol_4_metabolic_crossover.json` | Pred 4.A–4.C |
-| APGI-P05 | `protocol_5_causal_tms.json` | Pred 5.A–5.E |
-| APGI-P06 | `protocol_6_ignition_ieeg.json` | Pred 6.A–6.E |
-| APGI-P07 | `protocol_7_doc_biomarker.json` | Pred 7.A–7.G (7.G primary) |
-
-Validate the release (schema, cross-field arithmetic, exact Protocol 0–7 membership and manifest checksums); CI runs the same check:
-
-```bash
-make protocols-check   # python3 scripts/validate_protocols.py
-```
-
-Rules the validation code follows under 1.2.0:
-
-- **Three-way verdicts.** Each registered prediction is CONFIRMED, FALSIFIED or INDETERMINATE (`utils.protocol_loader.classify_prediction`). A failure to confirm is not falsification. The simulations here never apply a registered falsifying rule to empirical data, so they report a registered prediction as confirmed (synthetic) or INDETERMINATE, never as falsified.
-- **κ is uncalibrated.** `apgi_parameters.kappa.value` is `null`; it is the ATP/bit energy–information bridge, never the ignition steepness (`gamma_sig`).
-- **No legacy defaults.** `KAPPA = 100`, `ALPHA = 0.3` and `BETA = 0.7` are not registered values; read thresholds and cohort sizes from the protocol JSON.
-- **Status, not validation.** Every protocol is `pre_collection`; passing the validator checks structure, not scientific validity or regulatory approval.
-
-The pre-1.1 typed-benchmark template now lives at `config/apgi_protocol_template.json` for reference only.
-
 ## Validation Protocols
 
 Systematic validation protocols are implemented in the `Validation/` directory:
 
-### Protocol 1: Synthetic EEG Classification
+### VP-01: Synthetic EEG Classification
 
 **File:** `VP_01_SyntheticEEGMLClassification.py`
 
@@ -172,13 +184,13 @@ Run:
 python3 Validation/VP_01_SyntheticEEGMLClassification.py
 ```
 
-### Protocol 2: Behavioral Bayesian Comparison
+### VP-02: Behavioral Bayesian Comparison
 
 **File:** `VP_02_BehavioralBayesianComparison.py`
 
 Compares APGI model predictions against behavioral data using Bayesian model comparison metrics.
 
-### Protocol 3: Active Inference Agent Simulations
+### VP-03: Active Inference Agent Simulations
 
 **File:** `VP_03_ActiveInferenceAgentSimulations.py`
 
@@ -268,7 +280,7 @@ Configuration files are in the `config/` directory:
 
 - **`default.yaml`** - Default configuration settings
 - **`config_schema.json`** - Configuration validation schema
-- **`profiles/`** - Clinical phenotype profiles (for example ADHD, anxiety-disorder, research-default); 23 disorder profiles plus `research-default.yaml` and `test_profile.yaml`, documented in `docs/CLINICAL-PHENOTYPE-MAPPING.md`. They are simulation configurations, not diagnostic instruments.
+- **`profiles/`** - Clinical phenotype profiles (for example ADHD, anxiety-disorder, research-default); 22 disorder profiles plus `research-default.yaml` and `test_profile.yaml`, documented in `docs/CLINICAL-PHENOTYPE-MAPPING.md`. They are simulation configurations, not diagnostic instruments.
 - **`versions/`** - Version-specific configurations
 
 Override core parameters with a JSON object of SSOT v1.2 core parameters stored under `config/`. Changing an OP-V12 value marks the run as custom and unfitted:
@@ -288,7 +300,7 @@ Like every APGI application, this repository talks to the hosted API at `https:/
 from utils.apgi_api_client import get_client
 
 client = get_client()          # reads APGI_API_URL / APGI_API_TOKEN
-client.meta()                  # citation, licence and release-state identifiers
+client.meta()                  # citation, license and release-state identifiers
 ```
 
 Set `APGI_API_URL` only for staging or a local API (plain `http` is accepted for loopback hosts only).
@@ -330,104 +342,55 @@ python3 -m pytest --cov=utils --cov=Theory --cov=Validation --cov=Falsification
 - **Release package:** `release/` holds the protocol and analysis manifests, data dictionary, environment lock, source commits, exclusions, K1–K8 gate table and checksums. Rebuild it with `python scripts/build_release_package.py` and verify it with `python scripts/build_release_package.py --check`.
 - **Approval** of the package for archival deposit requires the release certificate described in `docs/validation/release-procedure.md` (APGI-REL-005).
 
-## Repository map
-
-```text
-apgi-validation/
-├── apgi_core/                 # Canonical SSOT v1.2 core (reference_v12, ssot_core, v12, full_model)
-├── Theory/                    # Theoretical framework implementations
-├── Validation/                # Validation protocols
-├── Falsification/             # Falsification test protocols
-├── utils/                     # Utility modules
-│   ├── errors.py              # Typed error taxonomy
-│   ├── security_audit_logger.py  # Security auditing
-│   ├── cache_manager.py       # Cache governance
-│   ├── data_protection.py     # Data protection workflows
-│   ├── protocol_loader.py     # Protocol loading and three-way verdicts
-│   ├── apgi_api_client.py     # Client for the hosted APGI System API
-│   └── ...
-├── protocols/                 # Protocol specification release 1.2.0 (JSON + schema)
-├── scripts/                   # validate_protocols.py, build_release_package.py, release tooling
-├── config/                    # Configuration files and clinical phenotype profiles
-├── data_repository/           # Data storage
-│   ├── synthetic_data/
-│   ├── raw_data/
-│   ├── processed/
-│   └── dashboard_data/
-├── gui/                       # Shared GUI components and headless runner
-├── release/                   # Reproducibility package (manifests, gate table, checksums)
-├── tests/                     # Comprehensive test suite
-├── docs/                      # Documentation
-├── dev-docs/                  # GUI test checklists and coverage notes
-├── infra/                     # Cloud Run deployment
-├── main.py                    # Unified CLI (also installed as apgi-cli)
-└── apgi_outputs/              # Output directory, created on first run
-    └── performance_profiles/
-```
-
-## Security Features
-
-- Secure module loading with path validation
-- Persistent audit logging (`SecurityAuditLogger`)
-- Dependency vulnerability scanning (pip-audit integration)
-- Thread-safe configuration access
-- Deny-by-default security context
-- Automated SAST/DAST in CI pipeline (Bandit, Semgrep, Safety)
-- Typed error taxonomy with domain-specific exceptions
-- Data protection workflows with secure deletion
-- Master-key encryption of the pickle, backup-HMAC and JWT keys, with authentication enforced by default
-
 ## Documentation
 
 Additional documentation is available in `docs/`:
 
-- **`APGI-Design-Guide.md`** - UI/UX design specifications
 - **`APGI-Equations.md`** - Complete mathematical formalization
 - **`Parameter-Specifications.md`** - Parameter specifications
 - **`APGI-Empirical-Credibility-Roadmap.md`** - Empirical validation roadmap
 - **`Compliance-Matrix.md`** - Regulatory compliance matrix
 - **`APGI-Falsification-Criteria.md`** - Falsification criteria
 - **`Installation.md`**, **`Tutorial.md`**, **`Troubleshooting.md`** - Setup, walkthrough and common problems
+- **`APGI-Design-Guide.md`** - UI/UX design specifications
 - **`validation/`** - Formulation register, traceability, governance and release procedure
-
-## How this relates to the other APGI repositories
-
-- **[apgi-framework](https://github.com/apgiframework/apgi-framework):** the companion code for the four APGI papers, including their figure and simulation scripts (tag `v1.1.0`).
-- **[apgi-implementation](https://github.com/apgiframework/apgi-implementation):** the reference implementation of the v1.2 core.
-- **[apgi-hardware](https://github.com/apgiframework/apgi-hardware):** the v1.2 core on an Arduino UNO Q, with hardware-in-the-loop apps and a verification bench; its recordings replay offline through identical code.
-- **[apgi-lean](https://github.com/apgiframework/apgi-lean):** the registry, the Lean proofs and the verification routines. This repository pins its golden vectors in `.apgi-spec.lock`, and apgi-lean cross-checks this repository's `apgi_core` package at a pinned commit. Conformance tests TC-01, 02, 03, 11, 12, 17, 22 and 23 are checked there, not here.
-- **[apgi-research](https://github.com/apgiframework/apgi-research):** the desktop platform for paradigm simulations and human-supervised parameter tuning. It still ships protocol specification 1.1.0; this repository carries the 1.2.0 bundle.
-- **apgi-validation (this repository):** the application layer. It holds the registered protocol bundle, the canonical core, the validation and falsification protocols, and the K-gate pipeline. Comparing analysis code with the pre-registration (TC-25, TC-26) belongs here.
-
-Every APGI application uses the hosted APGI System API at `https://api.apgiframework.com`.
-
-## Validation and limitations
-
-- The bundled data are synthetic. They support method validation only and cannot confirm or falsify a registered prediction.
-- No K-gate has been evaluated, because no frozen, consented empirical dataset exists yet.
-- Passing the protocol validator checks structure, not scientific validity or regulatory approval.
-- κ is uncalibrated and has no adopted value.
-- TC-26 is only partly automated: comparison with the locked OSF record is manual. TC-08, 15, 16, 19, 20, 21 and 25 are not covered here; they need recovery runs, data or cross-repository audits.
-- The declared divergence `SCI-F1-QUADRATIC-LEGACY` is a strict expected failure, so a fix fails CI until it is recorded.
-- Release blockers B-07 (second reader) and B-17 (independent review) were waived by the author on 2026-12-09 and were not performed. No statement in this repository is an independent review.
-- Theory scripts other than `APGI_Canonical_V12.py` are experimental variants; their outputs are not predictions of the minimal core.
 
 ## Citation
 
-Cite the APGI release that this repository validates. Until the v1.2 record is published, use the all-versions Zenodo DOI:
+Cite the APGI release that this repository validates: corpus v1.2, DOI [10.5281/zenodo.25024109](https://doi.org/10.5281/zenodo.25024109) (all versions: [10.5281/zenodo.21632263](https://doi.org/10.5281/zenodo.21632263)).
 
 ```bibtex
 @software{apgi_validation_framework,
-  author  = {{APGI Framework}},
+  author  = {Pesochin, Dimitry},
   title   = {{APGI} Validation Framework: Allostatic Precision-Gated Ignition ({APGI})},
   year    = {2026},
   version = {1.2.0},
-  doi     = {10.5281/zenodo.21632263},
+  doi     = {10.5281/zenodo.25024109},
   url     = {https://github.com/apgiframework/apgi-validation}
 }
 ```
 
-After the release, cite the version DOI (10.5281/zenodo.25024109 once published) and the repository tag. The machine-readable metadata is in [`CITATION.cff`](CITATION.cff); these DOIs identify the APGI framework archive, not a software-specific deposit.
+Also cite the repository tag (`v1.2.0`). The machine-readable metadata is in [`CITATION.cff`](CITATION.cff); these DOIs identify the APGI framework archive, not a software-specific deposit.
+
+## APGI SSOT v1.2
+
+- **Specification:** the APGI Single Source of Truth (SSOT) v1.2, published in the [APGI v1.2 archive](https://doi.org/10.5281/zenodo.25024109).
+- **Specification alignment:** `Theory/APGI_Canonical_V12.py` is the canonical runner. `.apgi-spec.lock` pins the golden vectors, so a change in the specification has to be adopted deliberately.
+- **Registered protocols:** `protocols/` holds Protocols 0–7 at release 1.2.0. `protocols/AMENDMENT-2-TRACE.json` links the changed fields to OSF Amendment 2.
+- **Conformance tests:** [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) lists TC-01 to TC-26 one by one. TC-01, 02, 03, 11, 12, 17, 22 and 23 are checked in apgi-lean. The tests that are partial or not covered are listed under [Validation and limitations](#validation-and-limitations).
+- **Validation gates:** the K-gate pipeline is built, but its 10 gates cannot return a verdict before a frozen, consented dataset exists.
+- **Scientific deviations:** the one declared divergence, `SCI-F1-QUADRATIC-LEGACY`, is kept as a strict expected failure.
+- **Empirical evidence required:** participant data collected under the registered protocols. Synthetic data, simulations and passing tests cannot take its place.
+
+## State as of 2026-12-27, for APGI v1.2.
+
+- **Versions.** Application 1.2.0 · protocol bundle 1.2.0 · K-gate catalog 0.1.0 · report schema 2.0.0. The application version is independent of the APGI framework release (v1.2) and of the protocol bundle.
+- **The canonical core conforms to SSOT v1.2.** Every library drive path computes EQ-DRIVE-1 (SSOT §7.5); θ_floor = 0 holds in every canonical path (§8.2, §10.1); the OP-V12 design point is declared (γ_sig = 7.5, θ₀ = 0.62 AU, r_max = 10 s⁻¹, giving a soft floor of 0.0095 and a stimulus-free rate of 0.095 s⁻¹). The uncentered v1.1 form survives only as `uncentered_signal_v11`.
+- **Golden vectors are pinned.** `.apgi-spec.lock` pins 57 vectors in 14 families from apgi-lean commit `dd662cc5d7cbdb91909a54c8346617c157b3a978`.
+- **No K-gate has been evaluated.** No frozen, consented empirical dataset exists yet (prerequisites S4-REC-01, S4-REC-02), so every gate in `release/results/tables/k-gate-status.csv` is `NOT_EVALUATED`.
+- **Every protocol is `pre_collection`.**
+- **Open external gates:** B-14 (recording the verified OSF Amendment 2 filing and its digest) and B-16 (corpus re-pin at release). B-11 (release tag `v1.2.0`) is closed: the tag exists. B-07 and B-17 were waived by the author for v1.2 on 2026-12-09 and were not performed.
+- **Full release status:** [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md). Tag only a commit whose CI is green on Python 3.11 and 3.12.
 
 ## License
 
